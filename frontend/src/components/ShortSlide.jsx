@@ -1,28 +1,46 @@
-import { Clock, Play, Share2, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
+import { Bookmark, Flag, MessageCircle, Play, Share2, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
+import { useAuth } from '../auth/useAuth.js'
 import useToggle from '../hooks/useToggle.js'
 import useWatchReport from '../hooks/useWatchReport.js'
 import { formatViews } from '../utils/format.js'
 import { getPreferences } from '../utils/preferences.js'
 import Avatar from './Avatar.jsx'
+import Comments from './Comments.jsx'
+import Modal from './Modal.jsx'
+import ReportDialog from './ReportDialog.jsx'
+import SaveDialog from './SaveDialog.jsx'
 import SubscribeButton from './SubscribeButton.jsx'
 import Verified from './Verified.jsx'
 
 function Action({ label, text, onClick, children, ...rest }) {
   return (
     <button onClick={onClick} aria-label={label} title={label} className="flex w-14 flex-col items-center gap-1 text-[11px] font-semibold disabled:opacity-60" {...rest}>
-      <span className="grid size-11 place-items-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-accent">{children}</span>
+      <span className="grid size-11 place-items-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md transition hover:bg-accent">{children}</span>
       <span className="max-w-full truncate max-md:drop-shadow-[0_1px_2px_black] max-md:text-white">{text}</span>
     </button>
   )
 }
 
-/** The buttons beside a short: like, save, share and sound. */
+/** The buttons beside a short: like, comments, save, share, report and sound. */
 function Actions({ video, muted, onToggleSound }) {
   const { state, busy, switchTo } = useToggle(`/videos/${video.id}/reactions`)
   const [copied, setCopied] = useState(false)
+  const { user } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [dialog, setDialog] = useState(null) // 'comments', 'save' or 'report'
+  const [comments, setComments] = useState(null) // the count after the panel was opened
+  const count = comments ?? state?.comments ?? 0
+  const close = () => setDialog(null)
+
+  // saving and reporting need an account; reading comments does not
+  function open(name) {
+    if (!user) navigate('/login', { state: { from: location.pathname } })
+    else setDialog(name)
+  }
 
   async function share() {
     const url = `${window.location.origin}/shorts/${video.id}`
@@ -39,17 +57,30 @@ function Actions({ video, muted, onToggleSound }) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 max-md:absolute max-md:bottom-5 max-md:right-1 md:self-end md:pb-2">
+    <div className="flex flex-col items-center gap-2 max-md:absolute max-md:bottom-5 max-md:right-1 md:self-end md:pb-2">
       <Action label={state?.liked ? 'Unlike' : 'Like'} aria-pressed={state?.liked ?? false} disabled={!state || busy} text={state?.likes > 0 ? state.likes : 'Like'} onClick={() => switchTo(`/videos/${video.id}/like`, !state.liked)}>
         <ThumbsUp className={`size-5 ${state?.liked ? 'fill-current text-glow' : ''}`} />
       </Action>
-      <Action label="Watch later" aria-pressed={state?.saved ?? false} disabled={!state || busy} text={state?.saved ? 'Saved' : 'Save'} onClick={() => switchTo(`/videos/${video.id}/watch-later`, !state.saved)}>
-        <Clock className={`size-5 ${state?.saved ? 'text-glow' : ''}`} />
+      <Action label="Comments" text={count > 0 ? count : 'Comment'} onClick={() => setDialog('comments')}>
+        <MessageCircle className="size-5" />
+      </Action>
+      <Action label="Save" text={state?.saved ? 'Saved' : 'Save'} disabled={!state} onClick={() => open('save')}>
+        <Bookmark className={`size-5 ${state?.saved ? 'fill-current text-glow' : ''}`} />
       </Action>
       <Action label="Share" text={copied ? 'Copied' : 'Share'} onClick={share}><Share2 className="size-5" /></Action>
+      {user?.id !== video.uploaderId && <Action label="Report" text="Report" onClick={() => open('report')}><Flag className="size-5" /></Action>}
       <Action label={muted ? 'Unmute' : 'Mute'} text={muted ? 'Muted' : 'Sound'} onClick={onToggleSound}>
         {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
       </Action>
+      {dialog === 'comments' && (
+        <Modal title="Comments" side onClose={close}>
+          <Comments videoId={video.id} onCount={setComments} heading={false} />
+        </Modal>
+      )}
+      {dialog === 'save' && (
+        <SaveDialog videoId={video.id} onClose={close} watchLater={{ checked: state.saved, onChange: (on) => switchTo(`/videos/${video.id}/watch-later`, on) }} />
+      )}
+      {dialog === 'report' && <ReportDialog videoId={video.id} onClose={close} />}
     </div>
   )
 }

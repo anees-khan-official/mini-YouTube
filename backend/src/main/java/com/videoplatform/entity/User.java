@@ -91,13 +91,17 @@ public class User {
         this.avatarPath = avatarPath;
     }
 
-    /** Null without a photo. The query part changes with every new photo, so it can be cached. */
     public String getAvatarUrl() {
-        if (avatarPath == null) {
+        return avatarUrl(id, avatarPath);
+    }
+
+    /** Null without a photo. The query part changes with every new photo, so it can be cached. */
+    public static String avatarUrl(Long userId, String path) {
+        if (path == null) {
             return null;
         }
-        String file = avatarPath.substring(avatarPath.lastIndexOf('/') + 1);
-        return "/api/users/" + id + "/avatar?v=" + file.substring(0, 8);
+        String file = path.substring(path.lastIndexOf('/') + 1);
+        return "/api/users/" + userId + "/avatar?v=" + file.substring(0, 8);
     }
 
     public boolean isSaveHistory() {

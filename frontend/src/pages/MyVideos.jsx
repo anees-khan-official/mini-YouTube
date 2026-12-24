@@ -2,12 +2,14 @@ import { Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../api/client.js'
+import { uploadThumbnail } from '../api/thumbnail.js'
 import CategorySelect from '../components/CategorySelect.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import Loading from '../components/Loading.jsx'
 import Pagination from '../components/Pagination.jsx'
 import Thumbnail from '../components/Thumbnail.jsx'
+import ThumbnailField from '../components/ThumbnailField.jsx'
 import useApi from '../hooks/useApi.js'
 import { categoryLabel } from '../utils/categories.js'
 import { formatDate, formatSize, formatViews, statusLabels } from '../utils/format.js'
@@ -23,6 +25,13 @@ function VideoRow({ video, onChanged, onDeleted }) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [picture, setPicture] = useState(null)
+
+  function stopEditing() {
+    setEditing(false)
+    setPicture(null)
+    setError(null)
+  }
 
   async function run(action) {
     setBusy(true)
@@ -41,7 +50,16 @@ function VideoRow({ video, onChanged, onDeleted }) {
     const form = Object.fromEntries(new FormData(event.target))
     run(async () => {
       await api.put(`/videos/${video.id}`, form)
-      setEditing(false)
+      if (picture) await uploadThumbnail(video.id, picture)
+      stopEditing()
+      onChanged()
+    })
+  }
+
+  function removeThumbnail() {
+    run(async () => {
+      await api.delete(`/videos/${video.id}/thumbnail`)
+      setPicture(null)
       onChanged()
     })
   }
@@ -71,10 +89,14 @@ function VideoRow({ video, onChanged, onDeleted }) {
           <label className="field">Title<input className="input" name="title" defaultValue={video.title} required maxLength={255} /></label>
           <CategorySelect defaultValue={video.category} />
           <label className="field">Description<textarea className="input" name="description" defaultValue={video.description ?? ''} maxLength={5000} rows={4} /></label>
+          <ThumbnailField file={picture} current={video.thumbnailUrl} onChange={setPicture} disabled={busy} />
+          {video.customThumbnail && !picture && (
+            <button type="button" className="btn btn-ghost btn-sm self-start" onClick={removeThumbnail} disabled={busy}>Use the picture from the video</button>
+          )}
           {error && <ErrorMessage error={error} />}
           <div className="flex gap-2">
             <button className="btn btn-primary btn-sm" disabled={busy}>Save</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(false)}>Cancel</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={stopEditing}>Cancel</button>
           </div>
         </form>
       ) : (

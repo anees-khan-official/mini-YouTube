@@ -47,6 +47,11 @@ public class MediaLinks {
                 key.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Password reset codes are stored like this, never as they are. */
+    public String resetCodeHash(long userId, String code) {
+        return hmac("reset:" + userId + ":" + code);
+    }
+
     private String sign(long videoId, long expires) {
         return hmac("media:" + videoId + ":" + expires);
     }

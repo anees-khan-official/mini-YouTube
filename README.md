@@ -50,11 +50,15 @@ Stop either one with `Ctrl+C`. The backend prints its log in the terminal.
 | `UPLOADS_PER_HOUR` | `30` | New uploads per account per hour |
 | `ANTHROPIC_API_KEY` | none | Turns on AI answers in the assistant |
 | `ASSISTANT_USE_SIGN_IN` | `false` | Turns on AI answers with an `ant auth login` sign-in instead of a key |
+| `MAIL_HOST`, `MAIL_PORT` | none, `587` | SMTP server for "Forgot password" emails |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | none | SMTP sign-in and sender address |
+| `ADMIN_EMAILS` | none | Accounts that become admins at startup (comma separated) |
 
 ## Database
 Flyway creates and updates the tables when the backend starts; the scripts are in
 `backend/src/main/resources/db/migration`. Tables: `users`, `videos`, `video_streams`,
-`video_views`, `upload_sessions`, `video_likes`, `watch_later`, `subscriptions`, `feedback`.
+`video_views`, `upload_sessions`, `video_likes`, `watch_later`, `subscriptions`, `feedback`,
+`comments`, `reports`, `playlists`, `playlist_videos`, `password_resets`, `watch_positions`.
 
 Changes from the assignment's baseline schema:
 - Timestamps use `TIMESTAMPTZ` so times are unambiguous across time zones.
@@ -66,10 +70,12 @@ Changes from the assignment's baseline schema:
 - `videos.category` groups videos.
 - `video_likes`, `watch_later`, `subscriptions` and `feedback` hold what accounts keep and send.
 - `users` also has `about`, `avatar_path`, `save_history` and `token_version` (for Settings).
+- `comments`, `reports`, `playlists` and `password_resets` hold what their names say.
+- `videos.custom_thumbnail_path` is a picture chosen by the owner.
+- `watch_positions` is where each account stopped in a video.
 - The `pg_trgm` extension indexes title search.
 
-New accounts get the `USER` role. To make an admin, who can edit and delete any video:
-`UPDATE users SET role = 'ADMIN' WHERE email = 'someone@example.com';`
+New accounts get the `USER` role. See [Admins](#admins) to make one an admin.
 
 ### Backup and restore
 Back up the database and the video folder separately.
@@ -100,11 +106,15 @@ Errors use the problem-detail format: `{"status": 404, "detail": "..."}`.
 | `/shorts`, `/shorts/:id` | Full-screen feed of videos under one minute, one swipe per video |
 | `/login`, `/register` | Accounts, with a picture code |
 | `/upload` | Drag and drop, chunked upload with progress, cancel and retry |
-| `/watch/:id` | Player, views, like, watch later, subscribe, related videos |
+| `/watch/:id` | Player, views, like, watch later, playlist, report, comments, related videos |
 | `/channel/:id` | An account's public videos, subscribe; analytics on your own channel |
-| `/my-videos` | Your videos: processing status, edit, delete, process again |
+| `/my-videos` | Your videos: processing status, edit, thumbnail, delete, process again |
+| `/playlists`, `/playlists/:id` | Your playlists (login needed) |
+| `/forgot-password` | A 6 digit code by email, then a new password |
+| `/admin` | Reported videos (admins only) |
 | `/subscriptions`, `/history`, `/liked`, `/watch-later` | What the account keeps (login needed) |
 | `/settings` | Channel, account, playback, privacy and appearance |
+| `/install` | How to put MiniTube on a phone or computer |
 | `/help`, `/feedback`, `/you` | Questions, feedback, the phone menu |
 
 - **Categories:** chosen when uploading (or later in Your Videos) and filtered with the chips under
@@ -112,20 +122,39 @@ Errors use the problem-detail format: `{"status": 404, "detail": "..."}`.
 - **Shorts:** videos under one minute are listed separately (`?length=SHORT` or `LONG`), so
   Recommended and Trending show videos of a minute or more.
 - **Shorts feed:** the video on screen plays; swipe up, scroll or press the arrow keys for the next
-  one (Space or K pauses, M mutes). Like, save, share and subscribe beside it. At the end of the
+  one (Space or K pauses, M mutes). Like, comment, save, share, report and subscribe beside it. At the end of the
   list it starts again from the newest, which brings in videos uploaded in the meantime.
+- **Autoplay next:** when a video ends, the next one starts after 5 seconds; **Cancel** stops it. It is
+  the next video of the open playlist (**Play all**), otherwise a related video that has not played
+  yet. Turn it off above the related videos or in Settings.
+- **Continue watching:** a video starts where it was left, with **Start over** beside it. Signed in,
+  the place is kept with the account (`GET`/`PUT /api/me/positions/{videoId}`) unless watch history
+  is paused, and clearing the history forgets it; guests keep it in the browser. The first 5 seconds
+  and the very end are not kept.
+- **Comments:** on the watch page and on Shorts, with replies (one level). The author, the
+  video's owner and admins can delete a comment; its replies go with it.
+- **Emoji and stickers:** the smiley in the comment box adds emoji where the cursor is, or sends one
+  of MiniTube's own stickers (`frontend/public/stickers`). A sticker is stored as a comment holding
+  its code, such as `[sticker:wah]`.
+- **Playlists:** private to the account. Add from the watch page, a short, or a card menu on
+  phones (`/api/me/playlists`).
+- **Own thumbnail:** while uploading or in Your Videos; JPEG or PNG up to 2 MB, saved as a new
+  JPEG. It can be removed again (`PUT`/`DELETE /api/videos/{id}/thumbnail`).
+- **Report:** any signed-in viewer can report a video once; admins delete it or keep it.
 - **Trending** is ordered by view count (`?sort=TRENDING`).
 - **Likes, Watch later, History, Subscriptions:** `PUT`/`DELETE /api/videos/{id}/like` and
   `/watch-later`, `PUT`/`DELETE /api/users/{id}/subscription`, `GET /api/me/...`. Clearing history
   keeps the view counts.
 - **Notifications:** the bell lists new videos from subscribed channels. Which ones were seen is
   remembered in the browser.
-- **Channel analytics:** on your own channel, total views, likes, subscribers, videos and a graph
-  of the views and likes in the last 7 days, by the days of your time zone (`GET /api/me/analytics?zone=Asia/Karachi`).
-  Other visitors do not see it.
+- **Channel analytics:** on your own channel, total views, likes, subscribers, videos, a graph of
+  the views and likes in the last 7 or 30 days, and the 5 videos watched most in those days
+  (`GET /api/me/analytics?zone=Asia/Karachi&days=30`; days follow your time zone). Other visitors
+  do not see it.
 - **Verified tick:** shown for `ADMIN` accounts.
 - **Phones:** Trending first, full-width cards with a menu (watch later, share, go to channel), and
   every category in one scrolling row.
+- **Install app:** see [Install on a phone](#install-on-a-phone).
 - **Settings:** channel name, description and photo; email and password (both ask for the current
   password); sign out other devices; delete the account with its videos; autoplay, normal speed
   and data saver; save or clear watch history; dark, light or the device's theme.
@@ -142,6 +171,38 @@ Errors use the problem-detail format: `{"status": 404, "detail": "..."}`.
   remembered for the next video.
 - **Player keys:** Space/K play, arrows seek and volume, F full screen, M mute.
 - A message appears when the connection is lost, and the page reloads its data when it returns.
+
+## Install on a phone
+MiniTube can be added to the home screen, where it opens without the browser around it. Choose
+**Install app** in the menu for the steps.
+
+- On the computer that runs it (http://localhost:5190), Chrome and Edge offer the installation.
+- On a phone, start the frontend with `npm run dev -- --host` and open `http://<computer's IP>:5190`
+  on the same Wi-Fi. Over plain http an iPhone can add it to the Home Screen; Android makes only a
+  shortcut.
+- A real installation on Android needs the site on an **https** address.
+
+Videos are not stored on the device; without a connection the app shows "You are offline".
+
+## Forgot password
+The Login page has **Forgot password?**: the account gets a 6 digit code by email, which works for
+15 minutes and 5 tries. Setting the new password signs out every other device.
+
+To send real emails, set the `MAIL_*` variables in `.env` and restart the backend. With Gmail, turn
+on 2-step verification, create an "app password" and use that as `MAIL_PASSWORD`
+(`MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`). Without `MAIL_HOST` no email is sent: the code is
+written to the backend log, which is only meant for running on your own computer.
+
+## Admins
+Register the account first, then add its email to `.env` and restart the backend:
+
+```
+ADMIN_EMAILS=someone@example.com
+```
+
+An admin has an **Admin panel** in the menu with the reported videos, can edit and delete any video
+and comment, and gets the verified tick. Removing the email from the list does not take the role
+away; for that, run `UPDATE users SET role = 'USER' WHERE email = '...';`
 
 ## AI assistant
 `POST /api/assistant` answers from built-in help texts (English and Roman Urdu), so it works with
@@ -202,8 +263,11 @@ replaying after the end does. The player reports how many seconds were really pl
 - Picture code on register and login. It stops simple scripts, not a determined attacker; the
   limits below are the main protection.
 - Limits per minute or hour: login 10/min, register 20/hour, picture code 30/min, new uploads
-  30/hour per account, views 60/min, assistant 30/hour. Over the limit the answer is `429` with `Retry-After`.
+  30/hour per account, views 60/min, assistant 30/hour, comments 15/min, reports 20/hour, new
+  thumbnails 30/hour, password codes 5/hour per address and per email. Over the limit the answer is `429` with `Retry-After`.
 - 5 wrong passwords lock that email for that address for 15 minutes.
+- A password code is stored only as a keyed hash, and asking for one gives the same answer whether
+  or not the address has an account.
 - JSON requests over 64KB are refused.
 - No cross-origin (CORS) permission is given to other websites.
 - Stored file names are generated, and file access cannot leave the storage folder.
@@ -234,8 +298,9 @@ changes. Results and browser tests are in [docs/TESTING.md](docs/TESTING.md).
 - Backend settings come from the variables above; `DB_HOST` is the database service name. Do not
   pass the Windows `FFMPEG_PATH` / `FFPROBE_PATH`; install FFmpeg in the backend image.
 - Put `STORAGE_ROOT` and the PostgreSQL data on volumes. Health check: `/actuator/health`.
-- Nginx: send `/api/` to the backend, every other path to `index.html`, and set
-  `client_max_body_size 2G`.
+- Nginx: send `/api/` to the backend, serve the built files as they are and every other path as
+  `index.html`, and set `client_max_body_size 2G`.
+- For **Install app**, use https, and send `sw.js` with `Cache-Control: no-cache`.
 - So limits see each visitor's address and not Nginx's, set
   `proxy_set_header X-Forwarded-For $remote_addr;` in Nginx and
   `SERVER_FORWARD_HEADERS_STRATEGY=native` on the backend.

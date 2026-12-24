@@ -41,13 +41,15 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/captcha").permitAll()
+                        .requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         // guests get the built-in answers; the AI is for signed-in accounts
                         .requestMatchers("/api/assistant").permitAll()
                         .requestMatchers("/api/videos/my-videos", "/api/videos/upload/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/videos/*/views", "/api/videos/*/views/*").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/**", "/api/users/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/**", "/api/users/**",
+                                "/api/comments/*/replies").permitAll()
                         // the same reads without the body
                         .requestMatchers(HttpMethod.HEAD, "/api/videos/**").permitAll()
                         .anyRequest().authenticated())

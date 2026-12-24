@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { discardSession, uploadInChunks } from '../api/chunkedUpload.js'
 import api, { errorMessage } from '../api/client.js'
+import { uploadThumbnail } from '../api/thumbnail.js'
 import CategorySelect from '../components/CategorySelect.jsx'
+import ThumbnailField from '../components/ThumbnailField.jsx'
 import { formatSize, statusLabels } from '../utils/format.js'
 
 const VIDEO_FILE = /\.(mp4|m4v|mov|3gp|3g2|webm|mkv|avi|wmv|flv|mpg|mpeg|ts|mts|m2ts|ogv)$/i
@@ -28,6 +30,8 @@ export default function Upload() {
   const [video, setVideo] = useState(null)
   const [status, setStatus] = useState(null)
   const [dragging, setDragging] = useState(false)
+  const [picture, setPicture] = useState(null)
+  const [pictureProblem, setPictureProblem] = useState('')
   const session = useRef(null)
   const controller = useRef(null)
 
@@ -108,6 +112,11 @@ export default function Upload() {
         onProgress: setSent,
         onFinishing: () => setPhase('finishing'),
       })
+      if (picture) {
+        // the video is already saved, so a problem here is only mentioned
+        await uploadThumbnail(saved.id, picture)
+          .catch((error) => setPictureProblem(`The thumbnail was not saved: ${errorMessage(error)}`))
+      }
       setVideo(saved)
       setStatus(saved.processingStatus)
       setResumable(false)
@@ -130,6 +139,8 @@ export default function Upload() {
 
   function reset() {
     setFile(null)
+    setPicture(null)
+    setPictureProblem('')
     setTitle('')
     setDescription('')
     setCategory('OTHER')
@@ -147,6 +158,7 @@ export default function Upload() {
         <p role="status" className="mt-2 text-sm text-muted wrap-anywhere">
           "{video.title}" was uploaded. Status: <strong className="text-fg">{statusLabels[status]}</strong>
         </p>
+        {pictureProblem && <p role="alert" className="mt-2 text-sm text-red-500">{pictureProblem}</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link to={`/watch/${video.id}`} className="btn btn-primary">View video</Link>
           <Link to="/my-videos" className="btn btn-ghost">My Videos</Link>
@@ -184,6 +196,8 @@ export default function Upload() {
           Description
           <textarea className="input" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={5000} rows={4} disabled={locked} placeholder="Tell people about this video" />
         </label>
+
+        <ThumbnailField file={picture} onChange={setPicture} disabled={locked} />
 
         {(busy || resumable) && (
           <div>

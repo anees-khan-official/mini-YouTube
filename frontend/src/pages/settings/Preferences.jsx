@@ -16,6 +16,7 @@ export function Playback() {
     <>
       <Card title="Video player" hint="Remembered in this browser.">
         <Toggle label="Autoplay" hint="Start a video as soon as it opens. Some browsers wait for a click first." checked={preferences.autoplay} onChange={(value) => setPreference('autoplay', value)} />
+        <Toggle label="Autoplay next video" hint="When a video ends, the next one starts after 5 seconds." checked={preferences.autoplayNext} onChange={(value) => setPreference('autoplayNext', value)} />
         <Toggle label="Data saver" hint="Keep automatic quality at the lowest setting. You can still choose another in the player." checked={preferences.dataSaver} onChange={(value) => setPreference('dataSaver', value)} />
         <label className="field mt-3 max-w-52">
           Normal speed

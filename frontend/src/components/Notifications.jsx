@@ -38,7 +38,7 @@ function Inbox({ userId }) {
         {unread > 0 && <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{unread}</span>}
       </button>
       {open !== null && (
-        <div className="card absolute -right-12 top-12 z-40 max-h-[70dvh] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto p-2">
+        <div className="card glass-pop absolute -right-12 top-12 z-40 max-h-[70dvh] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto p-2">
           <h2 className="px-2 py-2 text-sm font-bold">Notifications</h2>
           {items.length === 0 && <p className="px-2 pb-3 text-sm text-muted">Subscribe to a channel to hear about its new videos.</p>}
           {items.map((video) => (

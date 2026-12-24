@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import api from '../api/client.js'
 import { useRefresh } from '../refresh/useRefresh.js'
 
-/** GET request with loading and error state. Old results are never shown for a new URL. */
+/** GET request with loading and error state. Old results are never shown for a new URL; a null URL asks nothing. */
 export default function useApi(url, params) {
   const key = JSON.stringify([url, params ?? null])
   const [state, setState] = useState({ key: null })
@@ -13,6 +13,7 @@ export default function useApi(url, params) {
   useEffect(() => {
     const controller = new AbortController()
     const [path, query] = JSON.parse(key)
+    if (path === null) return undefined
     const request = api.get(path, { params: query, signal: controller.signal })
       .then((response) => setState({ key, data: response.data }))
       .catch((error) => {
@@ -27,10 +28,10 @@ export default function useApi(url, params) {
   }, [key, version, pageVersion, track])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
-  const loading = state.key !== key
+  const loading = url !== null && state.key !== key
   return {
-    data: loading ? undefined : state.data,
-    error: loading ? undefined : state.error,
+    data: state.key === key ? state.data : undefined,
+    error: state.key === key ? state.error : undefined,
     loading,
     reload,
   }

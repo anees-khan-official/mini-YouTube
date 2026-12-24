@@ -68,6 +68,12 @@
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
+		<!-- "Forgot password" email -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
 		<!-- AI assistant: used only when a Claude API key is configured -->
 		<dependency>
 			<groupId>com.anthropic</groupId>

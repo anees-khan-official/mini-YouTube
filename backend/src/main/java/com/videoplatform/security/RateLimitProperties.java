@@ -15,5 +15,8 @@ public record RateLimitProperties(
         int uploadsPerHour,
         int viewsPerMinute,
         int feedbackPerHour,
-        int assistantPerHour) {
+        int assistantPerHour,
+        int commentsPerMinute,
+        int reportsPerHour,
+        int resetPerHour) {
 }

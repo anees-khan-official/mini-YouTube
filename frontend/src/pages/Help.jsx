@@ -12,6 +12,14 @@ const questions = [
   ['How do I change or delete my video?', 'Open Your Videos in the menu; every video there has Edit and Delete.'],
   ['How do I change my channel name or photo?', 'Open Settings, then Channel.'],
   ['How do I change my password or delete my account?', 'Open Settings, then Account.'],
+  ['I forgot my password.', 'Press "Forgot password?" on the Login page. A 6 digit code is sent to your email; use it to set a new password.'],
+  ['How do I comment or reply?', 'Write under a video, or press the comment button on Shorts. Press Reply to answer someone. You can delete your own comments, and any comment on your videos.'],
+  ['How do playlists work?', 'Press Playlist under a video (Save on Shorts) to add it to a list or make a new one. Your lists are under Playlists in the menu and only you can see them.'],
+  ['How do I set my own thumbnail?', 'Choose a picture while uploading, or later in Your Videos, then Edit. JPEG or PNG, up to 2 MB.'],
+  ['Why did a video start in the middle?', 'It continues where you left it. Press "Start over" to begin again. Signed in, this works on all your devices while watch history is on.'],
+  ['How do I stop the next video from starting?', 'Turn off "Autoplay next" above the related videos, or in Settings, then Playback. You can also press Cancel while it counts down.'],
+  ['Can I install MiniTube on my phone?', 'Yes: choose Install app in the menu and follow the steps for your phone.'],
+  ['How do I report a video?', 'Press Report under the video, choose a reason and send it. An admin looks at it.'],
 ]
 
 export default function Help() {

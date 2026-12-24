@@ -5,11 +5,17 @@ import com.videoplatform.entity.*;
 import com.videoplatform.exception.ApiException;
 import com.videoplatform.repository.*;
 import com.videoplatform.security.MediaLinks;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import javax.imageio.ImageIO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -20,10 +26,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional(readOnly = true)
 public class VideoService {
+
+    private static final Logger log = LoggerFactory.getLogger(VideoService.class);
+    private static final long MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;
+    private static final int THUMBNAIL_SIDE = 960;
 
     private final VideoRepository videos;
     private final VideoViewRepository views;
@@ -111,10 +122,49 @@ public class VideoService {
 
     public Path thumbnail(Long id, Long userId, Long expires, String signature) {
         Video video = findPlayable(id, userId, expires, signature);
-        if (video.getThumbnailPath() == null) {
+        String picture = pictureOf(video);
+        if (picture == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No thumbnail yet");
         }
-        return storage.resolve(video.getThumbnailPath());
+        return storage.resolve(picture);
+    }
+
+    /** The owner's own picture, or the one taken from the video. */
+    private static String pictureOf(Video video) {
+        return video.getCustomThumbnailPath() != null ? video.getCustomThumbnailPath() : video.getThumbnailPath();
+    }
+
+    /** The picture is drawn again as a JPEG, so nothing else that was in the file is kept. */
+    @Transactional
+    public VideoResponse setThumbnail(Long id, MultipartFile file, Long userId) {
+        Video video = findManageable(id, userId);
+        BufferedImage picture = Pictures.fit(Pictures.read(file, MAX_THUMBNAIL_BYTES), THUMBNAIL_SIDE);
+        String path = "thumbnails/custom-" + UUID.randomUUID() + ".jpg";
+        try {
+            ImageIO.write(picture, "jpg", storage.prepare(path).toFile());
+        } catch (IOException e) {
+            log.error("Could not save a thumbnail", e);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not save the picture");
+        }
+        replaceThumbnail(video, path);
+        return toResponse(videos.saveAndFlush(video));
+    }
+
+    /** Goes back to the picture taken from the video. */
+    @Transactional
+    public VideoResponse removeThumbnail(Long id, Long userId) {
+        Video video = findManageable(id, userId);
+        replaceThumbnail(video, null);
+        return toResponse(videos.saveAndFlush(video));
+    }
+
+    /** The old file is removed only once the change has really been saved. */
+    private void replaceThumbnail(Video video, String path) {
+        String old = video.getCustomThumbnailPath();
+        video.setCustomThumbnailPath(path);
+        if (old != null) {
+            afterCommit(() -> storage.delete(old));
+        }
     }
 
     /** A file of the HLS output; playlists and segments are checked like the video itself. */
@@ -166,14 +216,22 @@ public class VideoService {
     private void remove(Video video) {
         Long id = video.getId();
         String original = video.getStoragePath();
+        String custom = video.getCustomThumbnailPath();
         videos.delete(video);
         // Remove files only once the database delete has really happened
+        afterCommit(() -> {
+            storage.delete(original);
+            storage.delete(custom);
+            storage.delete(ThumbnailService.pathFor(id));
+            storage.delete(VideoProcessingService.folderFor(id));
+        });
+    }
+
+    private static void afterCommit(Runnable action) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                storage.delete(original);
-                storage.delete(ThumbnailService.pathFor(id));
-                storage.delete(VideoProcessingService.folderFor(id));
+                action.run();
             }
         });
     }
@@ -271,7 +329,21 @@ public class VideoService {
 
     private VideoResponse toResponse(Video video) {
         return VideoResponse.from(video, views.countByVideoId(video.getId()))
-                .withThumbnailUrl(video.getThumbnailPath() == null ? null : mediaUrl(video, "thumbnail"));
+                .withThumbnailUrl(thumbnailUrl(video));
+    }
+
+    private String thumbnailUrl(Video video) {
+        if (pictureOf(video) == null) {
+            return null;
+        }
+        String url = mediaUrl(video, "thumbnail");
+        String custom = video.getCustomThumbnailPath();
+        if (custom == null) {
+            return url;
+        }
+        // changes with every new picture, so a cached old one is not shown
+        String version = custom.substring(custom.indexOf("custom-") + 7).substring(0, 8);
+        return url + (url.contains("?") ? "&" : "?") + "v=" + version;
     }
 
     private PageResponse<VideoResponse> toPage(Page<Video> page) {

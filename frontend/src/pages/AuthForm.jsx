@@ -5,6 +5,8 @@ import Captcha from '../components/Captcha.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import Logo from '../components/Logo.jsx'
 
+const link = 'font-semibold text-glow'
+
 /** Used for both login and registration. */
 export default function AuthForm({ mode }) {
   const isRegister = mode === 'register'
@@ -29,10 +31,9 @@ export default function AuthForm({ mode }) {
     }
   }
 
-  const link = 'font-semibold text-glow'
   return (
     <div className="card mx-auto mt-4 max-w-100 p-7">
-      <Logo className="mb-4" />
+      <Logo large className="mb-4" />
       <h1>{isRegister ? 'Create account' : 'Welcome back'}</h1>
       <p className="mb-5 mt-1.5 text-sm text-muted">
         {isRegister ? 'Join to upload and share your videos.' : 'Sign in to upload and manage your videos.'}
@@ -54,6 +55,7 @@ export default function AuthForm({ mode }) {
             autoComplete={isRegister ? 'new-password' : 'current-password'}
           />
         </label>
+        {!isRegister && <Link to="/forgot-password" className={`-mt-1.5 self-end text-xs ${link}`}>Forgot password?</Link>}
         <Captcha version={code} onNew={() => setCode((v) => v + 1)} />
         {error && <ErrorMessage error={error} />}
         <button className="btn btn-primary mt-1.5 h-11" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Register' : 'Login'}</button>

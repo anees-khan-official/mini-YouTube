@@ -1,19 +1,24 @@
-import { ArrowRight, Play } from 'lucide-react'
+import { ArrowRight, ChevronRight, Flame, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import useMediaQuery from '../hooks/useMediaQuery.js'
 import useSwipe from '../hooks/useSwipe.js'
 
 /**
- * The banner of the home page. The first slide is the welcome art; the others show the most
- * viewed videos. It moves on by itself, and can be swiped or dragged. featured may be empty.
+ * The banner of the home page. Phones show the most viewed videos; wider screens open with the
+ * welcome art and then show them. It moves on by itself, and can be swiped or dragged.
+ * featured may be empty, and then only the welcome art is left.
  */
 export default function Hero({ featured = [], className = '' }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const videos = featured.filter((video) => video.thumbnailUrl).slice(0, 3)
-  const count = videos.length + 1
+  const phone = useMediaQuery('(max-width: 47.99rem)')
+  const videos = featured.filter((video) => video.thumbnailUrl).slice(0, phone ? 4 : 3)
+  // null is the welcome art
+  const slides = phone && videos.length > 0 ? videos : [null, ...videos]
+  const count = slides.length
   const slide = index % count
-  const video = slide > 0 ? videos[slide - 1] : null
+  const video = slides[slide]
   const first = featured[0]
   // a swipe to the left brings the next slide, to the right the one before
   const { offset, handlers } = useSwipe((step) => setIndex((slide + step + count) % count), count > 1)
@@ -35,30 +40,40 @@ export default function Hero({ featured = [], className = '' }) {
       onFocus={(event) => event.target.matches(':focus-visible') && setPaused(true)}
       onBlur={() => setPaused(false)}
       {...handlers}
-      className={`relative isolate flex min-h-50 touch-pan-y touch-pinch-zoom select-none overflow-clip rounded-2xl border border-[#2a2380] bg-linear-to-r from-[#050436] via-[#07086a] to-[#0a0a80] text-white md:aspect-[4.25] md:max-h-80 md:min-h-56 ${className}`}
+      className={`hero relative isolate flex min-h-48 touch-pan-y touch-pinch-zoom select-none overflow-clip rounded-2xl border border-[#2a2380] bg-linear-to-r from-[#050436] via-[#07086a] to-[#0a0a80] text-white max-md:rounded-3xl md:aspect-[4.25] md:max-h-80 md:min-h-56 ${className}`}
     >
-      <div key={slide} style={follow} className="hero-art absolute inset-y-0 right-0 -z-10 w-[62%] md:w-[58%]">
-        <img
-          src={video ? video.thumbnailUrl : '/hero.jpg'}
-          alt=""
-          draggable={false}
-          className="size-full object-cover object-[65%_30%] [mask-image:linear-gradient(to_right,transparent,black_28%)] md:object-center"
-        />
-      </div>
+      {video && phone ? (
+        // on phones the picture of the video fills the whole banner, shaded where the words are
+        <div key={slide} style={follow} className="hero-art absolute inset-0 -z-10">
+          <img src={video.thumbnailUrl} alt="" draggable={false} className="size-full object-cover object-[50%_35%]" />
+          <span className="absolute inset-0 bg-linear-to-r from-[#12033a] via-[#1a0650]/80 to-transparent" />
+        </div>
+      ) : (
+        <div key={slide} style={follow} className="hero-art absolute inset-y-0 right-0 -z-10 w-[62%] md:w-[58%]">
+          <img
+            src={video ? video.thumbnailUrl : '/hero.jpg'}
+            alt=""
+            draggable={false}
+            className="size-full object-cover object-[65%_30%] [mask-image:linear-gradient(to_right,transparent,black_28%)] md:object-center"
+          />
+        </div>
+      )}
 
-      <div style={follow} className="flex max-w-[64%] flex-col items-start justify-center px-4 py-5 md:max-w-[52%] md:px-9">
+      <div style={follow} className="flex max-w-[68%] flex-col items-start justify-center px-4 py-5 md:max-w-[52%] md:px-9">
         {video ? (
           <>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#c59bff]">Popular now</p>
-            <p className="mt-1.5 line-clamp-2 text-xl font-extrabold leading-tight wrap-anywhere md:text-3xl lg:text-4xl">{video.title}</p>
-            <p className="mt-1.5 truncate text-xs text-white/75 md:text-base">{video.uploaderName}</p>
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[#c59bff] max-md:text-[11px] max-md:tracking-wide max-md:text-white/75">
+              <Flame className="size-4 fill-[#a32bff] text-[#a32bff] md:hidden" />Popular now
+            </p>
+            <p className="mt-1.5 line-clamp-2 text-2xl font-extrabold leading-tight wrap-anywhere md:text-3xl lg:text-4xl">{video.title}</p>
+            <p className="mt-1 max-w-full truncate text-[13px] text-white/75 md:mt-1.5 md:text-base">{video.uploaderName}</p>
           </>
         ) : (
           <>
             {/* phones and wider screens have their own welcome */}
             <div className="md:hidden">
               <p className="text-sm font-medium">Welcome to</p>
-              <p className="text-[32px] font-extrabold leading-tight tracking-tight">Mini<span className="text-[#a32bff]">Tube</span></p>
+              <p className="text-[32px] font-extrabold leading-tight tracking-tight">Mini<span className="logo-word">Tube</span></p>
               <p className="mt-1 text-xs text-white/85">Discover <span aria-hidden="true">•</span> Watch <span aria-hidden="true">•</span> Enjoy</p>
             </div>
             <div className="max-md:hidden">
@@ -74,16 +89,23 @@ export default function Hero({ featured = [], className = '' }) {
         )}
         <Link
           to={video ? `/watch/${video.id}` : first ? `/watch/${first.id}` : '/upload'}
-          className={`btn btn-primary mt-3 h-9 px-4 text-xs md:mt-5 md:h-11 md:px-6 md:text-sm ${video ? '' : 'max-md:hidden'}`}
+          className={`btn btn-primary mt-3.5 h-10 px-4 text-[13px] md:mt-5 md:h-11 md:px-6 md:text-sm ${video ? '' : 'max-md:hidden'}`}
         >
-          <Play className="size-3.5 fill-current" />Watch Now
+          <Play className="size-3.5 fill-current" />Watch Now<ChevronRight className="size-4 md:hidden" />
         </Link>
       </div>
 
+      {video && phone && (
+        // a second way to the same video, for a finger; "Watch Now" is the one that is read out
+        <Link to={`/watch/${video.id}`} style={follow} tabIndex={-1} aria-hidden="true" className="absolute right-[22%] top-1/2 -mt-6 grid size-12 place-items-center rounded-full border border-white/20 bg-black/55 backdrop-blur-sm">
+          <Play className="size-5 fill-current" />
+        </Link>
+      )}
+
       {count > 1 && (
         <div className="absolute bottom-2.5 right-3 flex md:bottom-3.5 md:right-4">
-          {Array.from({ length: count }, (_, i) => (
-            <button key={i} onClick={() => setIndex(i)} aria-label={`Show slide ${i + 1}`} aria-current={i === slide} className="p-1">
+          {slides.map((entry, i) => (
+            <button key={entry?.id ?? 'welcome'} onClick={() => setIndex(i)} aria-label={`Show slide ${i + 1}`} aria-current={i === slide} className="p-1">
               <span className={`block size-2 rounded-full md:size-2.5 ${i === slide ? 'bg-[#a32bff]' : 'bg-white/45'}`} />
             </button>
           ))}

@@ -1,5 +1,8 @@
 package com.videoplatform.controller;
 
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
+import io.swagger.v3.oas.annotations.Operation;
 import com.videoplatform.dto.*;
 import com.videoplatform.entity.Category;
 import com.videoplatform.entity.VideoLength;
@@ -87,6 +90,21 @@ public class VideoController {
     }
 
     /** Null for guests. */
+    @PutMapping(path = "/{id}/thumbnail", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = "bearer")
+    @Operation(summary = "Use your own picture (JPEG or PNG, up to 2 MB); owner or admin")
+    public VideoResponse setThumbnail(@PathVariable Long id, @RequestParam MultipartFile file,
+            @AuthenticationPrincipal Jwt jwt) {
+        return videos.setThumbnail(id, file, userId(jwt));
+    }
+
+    @DeleteMapping("/{id}/thumbnail")
+    @SecurityRequirement(name = "bearer")
+    @Operation(summary = "Go back to the picture taken from the video")
+    public VideoResponse removeThumbnail(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return videos.removeThumbnail(id, userId(jwt));
+    }
+
     private static Long userId(Jwt jwt) {
         return jwt == null ? null : Long.valueOf(jwt.getSubject());
     }

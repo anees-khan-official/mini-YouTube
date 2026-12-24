@@ -21,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -147,8 +148,62 @@ class LibraryTests {
                 .andExpect(jsonPath("$.days[5].views").value(0))
                 .andExpect(jsonPath("$.days[6].date").value(today.toString()))
                 .andExpect(jsonPath("$.days[6].views").value(1));
+        // the month includes the older view, and lists the watched video
+        mvc.perform(as(get("/api/me/analytics?zone=Asia/Karachi&days=30"), owner))
+                .andExpect(jsonPath("$.days.length()").value(30))
+                .andExpect(jsonPath("$.days[19].views").value(1))
+                .andExpect(jsonPath("$.topVideos.length()").value(1))
+                .andExpect(jsonPath("$.topVideos[0].views").value(3))
+                .andExpect(jsonPath("$.topVideos[0].totalViews").value(3))
+                .andExpect(jsonPath("$.topVideos[0].likes").value(2));
+        mvc.perform(as(get("/api/me/analytics?zone=Asia/Karachi"), owner))
+                .andExpect(jsonPath("$.topVideos[0].views").value(2))
+                .andExpect(jsonPath("$.topVideos[0].totalViews").value(3));
+        // a video nobody watched this week is not among this week's top videos
+        jdbc.sql("update video_views set viewed_at = now() - interval '10 days' where video_id = :video")
+                .param("video", video.getId())
+                .update();
+        mvc.perform(as(get("/api/me/analytics?zone=Asia/Karachi"), owner))
+                .andExpect(jsonPath("$.topVideos.length()").value(0));
         // an unknown zone is not an error
         mvc.perform(as(get("/api/me/analytics?zone=nowhere"), owner)).andExpect(status().isOk());
+    }
+
+    @Test
+    void aVideoIsContinuedWhereItWasLeft() throws Exception {
+        register("lib-pos-owner@example.invalid");
+        String viewer = register("lib-pos@example.invalid");
+        Video video = createVideo("lib-pos-owner@example.invalid");
+        video.setDurationSeconds(200L);
+        videos.saveAndFlush(video);
+        String url = "/api/me/positions/" + video.getId();
+
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(as(get(url), viewer)).andExpect(jsonPath("$.seconds").value(0));
+        savePosition(url, viewer, -1).andExpect(status().isBadRequest());
+        savePosition(url, viewer, 80).andExpect(status().isNoContent());
+        mvc.perform(as(get(url), viewer)).andExpect(jsonPath("$.seconds").value(80));
+        savePosition(url, viewer, 195); // as good as finished
+        mvc.perform(as(get(url), viewer)).andExpect(jsonPath("$.seconds").value(0));
+
+        savePosition(url, viewer, 80);
+        mvc.perform(as(delete("/api/me/history"), viewer)).andExpect(status().isNoContent());
+        mvc.perform(as(get(url), viewer)).andExpect(jsonPath("$.seconds").value(0));
+
+        // nothing is kept or given while the history is paused
+        savePosition(url, viewer, 80);
+        mvc.perform(as(put("/api/me/preferences"), viewer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"saveHistory\":false}")).andExpect(status().isOk());
+        mvc.perform(as(get(url), viewer)).andExpect(jsonPath("$.seconds").value(0));
+        savePosition(url, viewer, 120);
+        mvc.perform(as(put("/api/me/preferences"), viewer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"saveHistory\":true}")).andExpect(status().isOk());
+        mvc.perform(as(get(url), viewer)).andExpect(jsonPath("$.seconds").value(80));
+    }
+
+    private ResultActions savePosition(String url, String token, long seconds) throws Exception {
+        return mvc.perform(as(put(url), token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"seconds\":" + seconds + "}"));
     }
 
     /** Moves one view that is still from today into the past. */

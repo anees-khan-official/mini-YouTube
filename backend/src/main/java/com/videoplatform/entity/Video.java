@@ -32,6 +32,8 @@ public class Video {
 
     private String thumbnailPath;
 
+    private String customThumbnailPath;
+
     private String mimeType;
 
     private Long fileSize;
@@ -115,6 +117,14 @@ public class Video {
 
     public void setThumbnailPath(String thumbnailPath) {
         this.thumbnailPath = thumbnailPath;
+    }
+
+    public String getCustomThumbnailPath() {
+        return customThumbnailPath;
+    }
+
+    public void setCustomThumbnailPath(String customThumbnailPath) {
+        this.customThumbnailPath = customThumbnailPath;
     }
 
     public String getMimeType() {

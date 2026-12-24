@@ -1,17 +1,20 @@
-export default function Logo({ className = '' }) {
+const word = <>Mini<span className="logo-word">Tube</span></>
+
+/** The mark and the name. large is the one of the sign-in pages: the mark floats above the name. */
+export default function Logo({ className = '', large = false }) {
+  if (large) {
+    return (
+      <span className={`flex flex-col items-center ${className}`}>
+        <img src="/logo.png" alt="" width="128" height="128" className="logo-float size-28" />
+        <span aria-hidden="true" className="logo-streak" />
+        <span className="mt-2 text-2xl font-extrabold tracking-tight">{word}</span>
+      </span>
+    )
+  }
   return (
-    <span className={`flex items-center gap-2.5 text-[21px] font-extrabold tracking-tight ${className}`}>
-      <svg viewBox="0 0 32 32" className="size-8.5 shrink-0" aria-hidden="true">
-        <defs>
-          <linearGradient id="logo-fill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#a43bff" />
-            <stop offset="1" stopColor="#4a14f0" />
-          </linearGradient>
-        </defs>
-        <path d="M3 6.2C3 3 6.4 1.1 9.1 2.7l18.3 10.4c2.8 1.6 2.8 4.2 0 5.8L9.1 29.3C6.400 30.900 3 29 3 25.800Z" fill="url(#logo-fill)" />
-        <path d="M11 10.5v11l9.5-5.500Z" fill="#fff" />
-      </svg>
-      <span>Mini<span className="text-glow">Tube</span></span>
+    <span className={`flex items-center gap-2 text-[21px] font-extrabold tracking-tight ${className}`}>
+      <img src="/logo.png" alt="" width="40" height="40" className="logo-mark size-9 shrink-0 md:size-10.5" />
+      <span>{word}</span>
     </span>
   )
 }

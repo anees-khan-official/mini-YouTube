@@ -22,8 +22,8 @@ final class HelpTexts {
             anyone's account. Never ask for a password.
 
             Facts:
-            - Register and Login use name, email, password and a 5 digit picture code. There is no \
-            "forgot password" yet.
+            - Register and Login use name, email, password and a 5 digit picture code. "Forgot \
+            password?" on the Login page emails a 6 digit code, valid 15 minutes, to set a new one.
             - Upload: log in, press the camera button at the top (+ on a phone), choose or drop a \
             file, add title, description and category. MP4, MOV, WebM, MKV, AVI and other common \
             video files, up to 2 GB. A stopped upload can be retried and continues where it was.
@@ -36,6 +36,18 @@ final class HelpTexts {
             - On a video: like, save to Watch Later, subscribe to the channel, choose quality and \
             speed in the player. Keys: Space or K play/pause, arrows seek and volume, F full \
             screen, M mute.
+            - Comments: under a video, or the comment button on Shorts; you can reply. You can \
+            delete your own comments, and every comment on your own videos. The smiley in the comment \
+            box adds emoji, or sends a sticker.
+            - Playlists: press Playlist under a video (Save on Shorts) to add it to a list or make \
+            a new one. Your playlists are in the menu and only you can see them.
+            - Thumbnail: Your Videos > Edit, or while uploading; JPEG or PNG up to 2 MB.
+            - Report: press Report under a video or on Shorts. An admin looks at it.
+            - A video continues where you left it (signed in: on every device; History must be on). \
+            "Autoplay next" above the related videos plays the next one when a video ends.
+            - Your channel page shows analytics to you: totals, a 7 or 30 day graph and your most \
+            watched videos.
+            - Install on a phone: menu > Install app (needs an https address, or "Add to Home Screen").
             - History, Liked Videos, Watch Later and Subscriptions are in the menu (login needed). \
             The bell shows new videos from subscribed channels (not on phones).
             - Search finds video titles and accounts. Category chips filter the home page.
@@ -61,8 +73,20 @@ final class HelpTexts {
     // more specific topics come first; the topic with the most matching words wins
     private static final List<Topic> TOPICS = List.of(
             new Topic(Set.of("password", "passward", "forgot", "bhool", "bhul"),
-                    "To change your password open Settings, then Account. There is no \"forgot password\" yet, so keep it somewhere safe.",
-                    "Password badalne ke liye Settings, phir Account kholein. Abhi \"forgot password\" nahi hai, is liye password mehfooz jagah likh lein."),
+                    "Forgot it? Press \"Forgot password?\" on the Login page and use the code sent to your email. To change it while signed in, open Settings, then Account.",
+                    "Password bhool gaye? Login page par \"Forgot password?\" dabayein aur email par aaya code likhein. Login ho tw Settings, phir Account se badlein."),
+            new Topic(Set.of("comment", "comments", "reply", "jawab"),
+                    "Write a comment under a video, or press the comment button on Shorts. Press Reply to answer someone (login needed).",
+                    "Video ke neeche comment likhein, ya Shorts mein comment button dabayein. Kisi ko jawab dene ke liye Reply dabayein (login zaroori hai)."),
+            new Topic(Set.of("playlist", "playlists", "list"),
+                    "Press Playlist under a video to add it to a list or make a new one. Your lists are under Playlists in the menu.",
+                    "Video ke neeche Playlist button dabayein, list chunein ya nayi banayein. Aap ki lists menu mein Playlists mein hain."),
+            new Topic(Set.of("thumbnail", "thumbnails", "cover"),
+                    "Open Your Videos, press Edit and choose a picture (JPEG or PNG, up to 2 MB). You can also pick one while uploading.",
+                    "Your Videos mein Edit dabayein aur picture chunein (JPEG ya PNG, 2 MB tak). Upload karte waqt bhi laga sakte hain."),
+            new Topic(Set.of("report", "reporting", "spam", "galat", "ghalat"),
+                    "Press Report under the video, choose a reason and send it. An admin will look at it (login needed).",
+                    "Video ke neeche Report dabayein, wajah chunein aur bhej dein. Admin dekhega (login zaroori hai)."),
             new Topic(Set.of("delete", "remove", "hatana", "hataun", "mitana", "khatam"),
                     "Video: open Your Videos and press Delete. Account: Settings, then Account. Deleting cannot be undone.",
                     "Video: Your Videos kholein aur Delete dabayein. Account: Settings, phir Account. Delete ki hui cheez wapas nahi aati."),
@@ -90,10 +114,19 @@ final class HelpTexts {
             new Topic(Set.of("like", "liked", "later", "save"),
                     "Use the Like and Watch later buttons under a video. You will find them in Liked Videos and Watch Later in the menu.",
                     "Video ke neeche Like aur Watch later button hain. Menu mein Liked Videos aur Watch Later mein mil jayengi."),
+            new Topic(Set.of("install", "app", "download"),
+                    "Open the menu and choose Install app; it shows how for your phone or computer.",
+                    "Menu mein Install app kholein; wahan aap ke phone ya computer ka tareeqa likha hai."),
+            new Topic(Set.of("resume", "autoplay", "next", "agli", "wahin"),
+                    "A video continues where you left it. \"Autoplay next\" above the related videos plays the next one when a video ends.",
+                    "Video wahin se chalti hai jahan chhori thi. Related videos ke oper \"Autoplay next\" on ho tw agli video khud chalti hai."),
+            new Topic(Set.of("analytics", "graph", "stats", "views"),
+                    "Open your channel page: it shows your totals, a 7 or 30 day graph and your most watched videos.",
+                    "Apna channel page kholein: wahan total, 7 ya 30 din ka graph aur sab se zyada dekhi gayi videos hain."),
             new Topic(Set.of("history"),
                     "History is in the menu. To clear it or stop saving it, open Settings, then Privacy.",
                     "History menu mein hai. Saaf karne ya band karne ke liye Settings, phir Privacy kholein."),
-            new Topic(Set.of("quality", "speed", "autoplay", "slow", "buffer", "buffering", "atak", "data", "player"),
+            new Topic(Set.of("quality", "speed", "slow", "buffer", "buffering", "atak", "data", "player"),
                     "Choose quality and speed in the video player. Autoplay, normal speed and data saver are in Settings, then Playback.",
                     "Quality aur speed video player mein chunein. Autoplay, normal speed aur data saver Settings, phir Playback mein hain."),
             new Topic(Set.of("search", "find", "dhoond", "dhundo", "talash", "category", "categories", "trending"),
@@ -102,7 +135,7 @@ final class HelpTexts {
             new Topic(Set.of("theme", "dark", "light", "mode", "rang"),
                     "Open Settings, then Appearance, and choose dark, light or your device's theme.",
                     "Settings, phir Appearance kholein aur dark, light ya device wali theme chunein."),
-            new Topic(Set.of("feedback", "complaint", "problem", "masla", "shikayat", "report"),
+            new Topic(Set.of("feedback", "complaint", "problem", "masla", "shikayat"),
                     "Open Send Feedback in the menu and describe the problem (login needed).",
                     "Menu mein Send Feedback kholein aur masla likhein (login zaroori hai)."));
 

@@ -16,7 +16,7 @@ const fill = (played, loaded) =>
  * Plays the HLS renditions when they exist, otherwise the original file. In both cases the
  * video is fetched in pieces, so playback starts before the whole file has arrived.
  */
-export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onView }) {
+export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onView, resumeAt = 0, onPosition, autoStart = false, endScreen }) {
   const box = useRef(null)
   const element = useRef(null)
   const player = useRef(null)
@@ -39,6 +39,41 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
   const [qualities, setQualities] = useState([]) // [{ level, name }]
   const [chosen, setChosen] = useState(-1) // -1 lets the player decide
   const [current, setCurrent] = useState(-1)
+  const [ended, setEnded] = useState(false)
+  const [startAt] = useState(resumeAt) // only as the video opened
+  const [resumed, setResumed] = useState(false) // the note about going on where it stopped
+  const resumedTimer = useRef(null)
+  const place = useRef({ time: 0, saved: 0, duration: 0, played: false })
+
+  /** Keeps where the video is, once it has really played. */
+  const keep = useCallback(() => {
+    const { time: now, duration: length, played } = place.current
+    if (!played) return
+    place.current.saved = now
+    onPosition?.(now, length)
+  }, [onPosition])
+
+  const keepOnLeave = useRef(keep)
+  useEffect(() => {
+    keepOnLeave.current = keep
+  })
+  useEffect(() => {
+    const leave = () => keepOnLeave.current()
+    window.addEventListener('pagehide', leave)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      clearTimeout(resumedTimer.current)
+      leave()
+    }
+  }, [])
+
+  function goOn(video) {
+    if (!(startAt > 0 && startAt < video.duration - 5)) return
+    video.currentTime = startAt
+    setResumed(true)
+    clearTimeout(resumedTimer.current)
+    resumedTimer.current = setTimeout(() => setResumed(false), 8000)
+  }
 
   const closeMenu = useCallback(() => setMenu(false), [])
   const menuRef = useClickOutside(menu, closeMenu)
@@ -58,7 +93,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
         element.current.src = hlsUrl // Safari on iPhone plays HLS itself
         return
       }
-      hls = new Hls()
+      hls = new Hls({ startPosition: startAt > 0 ? startAt : -1 })
       player.current = hls
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (preferences.dataSaver) hls.autoLevelCapping = 0 // the first level is the lowest
@@ -87,7 +122,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
       setChosen(-1)
       setCurrent(-1)
     }
-  }, [hlsUrl, failed, preferences])
+  }, [hlsUrl, failed, preferences, startAt])
 
   // the browser goes back to the default rate whenever a source is attached
   useEffect(() => {
@@ -112,8 +147,11 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
   }
 
   function handleTime(event) {
-    watch.progress(event.target.currentTime)
-    setTime(event.target.currentTime)
+    const now = event.target.currentTime
+    watch.progress(now)
+    setTime(now)
+    place.current.time = now
+    if (Math.abs(now - place.current.saved) >= 5) keep()
   }
 
   useEffect(() => {
@@ -200,6 +238,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
   // One view per play-through: pausing does not add more, watching again after the end does
   function handlePlaying() {
     setWaiting(false)
+    place.current.played = true
     watch.start(onView)
   }
 
@@ -243,18 +282,23 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
         src={hlsUrl ? undefined : src}
         poster={poster ?? undefined}
         preload="metadata"
-        autoPlay={preferences.autoplay}
+        autoPlay={preferences.autoplay || autoStart}
         playsInline
         onClick={() => { if (!showControls) wake(); else togglePlay() }}
-        onPlay={() => { setPlaying(true); wake() }}
-        onPause={() => { setPlaying(false); watch.report() }}
+        onPlay={() => { setPlaying(true); setEnded(false); wake() }}
+        onPause={() => { setPlaying(false); watch.report(); keep() }}
         onPlaying={handlePlaying}
         onWaiting={() => setWaiting(true)}
         onCanPlay={() => setWaiting(false)}
-        onEnded={watch.finish}
+        onEnded={() => { watch.finish(); setEnded(true) }}
+        onLoadedMetadata={(e) => goOn(e.target)}
         onSeeking={watch.jump}
         onTimeUpdate={handleTime}
-        onDurationChange={(e) => setDuration(Number.isFinite(e.target.duration) ? e.target.duration : 0)}
+        onDurationChange={(e) => {
+          const length = Number.isFinite(e.target.duration) ? e.target.duration : 0
+          place.current.duration = length
+          setDuration(length)
+        }}
         onProgress={(e) => { const ranges = e.target.buffered; if (ranges.length) setBuffered(ranges.end(ranges.length - 1)) }}
         onVolumeChange={handleVolumeChange}
         onRateChange={(e) => setSpeed(e.target.playbackRate)}
@@ -263,9 +307,16 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
 
       {waiting && playing && <LoaderCircle className="pointer-events-none absolute inset-0 m-auto size-12 animate-spin" aria-label="Buffering" />}
       {!playing && (
-        <button onClick={togglePlay} aria-label="Play video" className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:scale-105 hover:bg-accent">
+        <button onClick={togglePlay} aria-label="Play video" className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full border border-white/30 bg-black/40 backdrop-blur-md transition hover:scale-105 hover:bg-accent">
           <Play className="size-7 fill-current" />
         </button>
+      )}
+
+      {resumed && (
+        <div role="status" className="absolute left-2 top-2 flex items-center gap-2 rounded-full border border-white/20 bg-black/50 py-1 pl-3 pr-1 text-xs backdrop-blur-md sm:left-4 sm:top-4">
+          Continued at {formatDuration(startAt)}
+          <button className="rounded-full bg-white/15 px-2.5 py-1 font-semibold hover:bg-white/25" onClick={() => { seek(0); setResumed(false); onPosition?.(0, duration) }}>Start over</button>
+        </div>
       )}
 
       <div className={`pointer-events-none absolute inset-0 flex flex-col justify-end transition-opacity ${showControls ? 'opacity-100' : 'opacity-0'}`}>
@@ -290,7 +341,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
                 <SoundIcon className="size-5" />
               </button>
               {volumeOpen && (
-                <div className="absolute bottom-13 left-2 flex items-center gap-2.5 rounded-full border border-white/10 bg-neutral-900/97 py-1 pl-1 pr-4">
+                <div className="absolute bottom-13 left-2 flex items-center gap-2.5 rounded-full border border-white/10 bg-neutral-900/70 backdrop-blur-xl py-1 pl-1 pr-4">
                   <button className={control} onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'}>
                     <SoundIcon className="size-5" />
                   </button>
@@ -313,7 +364,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
                   role="menu"
                   // on phones it covers the player; a tap on its empty area closes it
                   onClick={(e) => e.target === e.currentTarget && setMenu(false)}
-                  className="absolute bottom-14 right-4 flex max-h-[calc(100%-4.5rem)] gap-1 overflow-auto rounded-xl border border-white/10 bg-neutral-900/97 p-1.5 max-sm:inset-2 max-sm:max-h-none max-sm:justify-center"
+                  className="absolute bottom-14 right-4 flex max-h-[calc(100%-4.5rem)] gap-1 overflow-auto rounded-xl border border-white/10 bg-neutral-900/70 backdrop-blur-xl p-1.5 max-sm:inset-2 max-sm:max-h-none max-sm:justify-center"
                 >
                   {qualities.length > 0 && (
                     <div className="w-36">
@@ -342,6 +393,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
           </div>
         </div>
       </div>
+      {ended && endScreen?.(() => setEnded(false))}
     </div>
   )
 }

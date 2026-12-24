@@ -1,11 +1,12 @@
-import { Clock, EllipsisVertical, Share2, UserRound } from 'lucide-react'
+import { Clock, EllipsisVertical, ListPlus, Share2, UserRound } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
 import { useAuth } from '../auth/useAuth.js'
 import useClickOutside from '../hooks/useClickOutside.js'
+import SaveDialog from './SaveDialog.jsx'
 
-/** The three dots beside a video: watch later, share and the channel. */
+/** The three dots beside a video: watch later, playlist, share and the channel. */
 export default function CardMenu({ video, className = '' }) {
   const { user } = useAuth()
   const location = useLocation()
@@ -17,6 +18,16 @@ export default function CardMenu({ video, className = '' }) {
     setDone({})
   }, [])
   const ref = useClickOutside(open, close)
+  const [saving, setSaving] = useState(false) // the playlist box, which outlives the menu
+
+  function playlist() {
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname } })
+      return
+    }
+    close()
+    setSaving(true)
+  }
 
   async function watchLater() {
     if (!user) {
@@ -53,12 +64,14 @@ export default function CardMenu({ video, className = '' }) {
       </button>
       {open && (
         // opens upwards so the bottom bar never covers it
-        <div className="card absolute bottom-9 right-0 z-20 w-56 p-2">
+        <div className="card glass-pop absolute bottom-9 right-0 z-20 w-56 p-2">
           <button className="menu-item" onClick={watchLater}><Clock className="size-4" />{done.later ?? 'Save to Watch later'}</button>
+          <button className="menu-item" onClick={playlist}><ListPlus className="size-4" />Save to playlist</button>
           <button className="menu-item" onClick={share}><Share2 className="size-4" />{done.share ?? 'Share'}</button>
           <Link to={`/channel/${video.uploaderId}`} className="menu-item" onClick={close}><UserRound className="size-4" />Go to channel</Link>
         </div>
       )}
+      {saving && <SaveDialog videoId={video.id} onClose={() => setSaving(false)} />}
     </div>
   )
 }

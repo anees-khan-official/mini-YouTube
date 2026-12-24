@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 // Choices that belong to this browser and not to the account
 const KEY = 'preferences'
-const DEFAULTS = { autoplay: false, speed: 1, dataSaver: false, badge: true, volume: 1, muted: false }
+const DEFAULTS = { autoplay: false, autoplayNext: true, speed: 1, dataSaver: false, badge: true, volume: 1, muted: false }
 
 const listeners = new Set()
 

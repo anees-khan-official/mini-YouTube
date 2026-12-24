@@ -3,6 +3,7 @@ package com.videoplatform.controller;
 import com.videoplatform.dto.*;
 import com.videoplatform.security.CaptchaService;
 import com.videoplatform.service.AuthService;
+import com.videoplatform.service.PasswordResetService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,7 +26,10 @@ public class UserController {
 
     private final CaptchaService captchas;
 
-    UserController(AuthService auth, CaptchaService captchas) {
+    private final PasswordResetService resets;
+
+    UserController(AuthService auth, CaptchaService captchas, PasswordResetService resets) {
+        this.resets = resets;
         this.auth = auth;
         this.captchas = captchas;
     }
@@ -54,6 +58,20 @@ public class UserController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         return auth.login(request, http.getRemoteAddr());
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Email a 6 digit code",
+            description = "Answers the same whether or not the address has an account. Needs the picture "
+                    + "code, like login. Without MAIL_HOST the code is written to the backend log.")
+    public ForgotPasswordResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return resets.sendCode(request);
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Set a new password with the emailed code; signs out other devices")
+    public AuthResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
+        return resets.reset(request, http.getRemoteAddr());
     }
 
     @GetMapping("/me")

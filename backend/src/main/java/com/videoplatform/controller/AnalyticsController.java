@@ -23,7 +23,7 @@ public class AnalyticsController {
 
     @GetMapping
     public AnalyticsResponse analytics(@RequestParam(defaultValue = "UTC") String zone,
-            @AuthenticationPrincipal Jwt jwt) {
-        return analytics.forChannel(Long.valueOf(jwt.getSubject()), zone);
+            @RequestParam(defaultValue = "7") int days, @AuthenticationPrincipal Jwt jwt) {
+        return analytics.forChannel(Long.valueOf(jwt.getSubject()), zone, days);
     }
 }

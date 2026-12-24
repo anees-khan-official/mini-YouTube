@@ -20,7 +20,7 @@ export default function Thumbnail({ video, className = '' }) {
           <Film className="size-7" aria-label="No thumbnail yet" />
         </div>
       )}
-      {duration && <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[11px] sm:bottom-2 sm:right-2 sm:text-xs font-semibold text-white">{duration}</span>}
+      {duration && <span className="absolute bottom-1.5 right-1.5 rounded-md border border-white/15 bg-black/65 backdrop-blur-sm px-1.5 py-0.5 text-[11px] sm:bottom-2 sm:right-2 sm:text-xs font-semibold text-white">{duration}</span>}
     </div>
   )
 }

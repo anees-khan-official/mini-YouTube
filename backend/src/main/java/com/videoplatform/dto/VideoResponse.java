@@ -10,14 +10,14 @@ import java.time.Instant;
 /**
  * Public view of a video. Server file paths are never included. streamUrl (the original file)
  * and hlsUrl (adaptive) are only filled in for a single video, not in lists. thumbnailUrl and
- * hlsUrl stay null until FFmpeg has made them.
+ * hlsUrl stay null until FFmpeg has made them. customThumbnail: the owner chose the picture.
  */
 public record VideoResponse(Long id, String title, String description, Category category,
         Long durationSeconds,
         Long fileSize, ProcessingStatus processingStatus, StreamingStatus streamingStatus,
         String processingError, Long uploaderId, String uploaderName, boolean uploaderVerified, String uploaderAvatarUrl,
         long views,
-        Instant createdAt, Instant updatedAt, String thumbnailUrl, String streamUrl, String hlsUrl) {
+        Instant createdAt, Instant updatedAt, String thumbnailUrl, String streamUrl, String hlsUrl, boolean customThumbnail) {
 
     public static VideoResponse from(Video v, long views) {
         return new VideoResponse(v.getId(), v.getTitle(), v.getDescription(), v.getCategory(),
@@ -25,7 +25,7 @@ public record VideoResponse(Long id, String title, String description, Category 
                 v.getFileSize(), v.getProcessingStatus(), v.getStreamingStatus(), v.getProcessingError(),
                 v.getUploadedBy().getId(), v.getUploadedBy().getName(),
                 v.getUploadedBy().getRole() == Role.ADMIN, v.getUploadedBy().getAvatarUrl(), views,
-                v.getCreatedAt(), v.getUpdatedAt(), null, null, null);
+                v.getCreatedAt(), v.getUpdatedAt(), null, null, null, v.getCustomThumbnailPath() != null);
     }
 
     public VideoResponse withThumbnailUrl(String url) {
@@ -44,6 +44,6 @@ public record VideoResponse(Long id, String title, String description, Category 
         return new VideoResponse(id, title, description, category, durationSeconds, fileSize, processingStatus,
                 streamingStatus, processingError, uploaderId, uploaderName, uploaderVerified,
                 uploaderAvatarUrl, views, createdAt, updatedAt,
-                thumbnail, stream, hls);
+                thumbnail, stream, hls, customThumbnail);
     }
 }

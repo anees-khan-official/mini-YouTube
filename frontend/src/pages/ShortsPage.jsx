@@ -47,6 +47,7 @@ export default function ShortsPage() {
   useEffect(() => {
     function onKey(event) {
       if (event.target.closest?.('input, textarea, select, [role="dialog"]')) return
+      if (document.querySelector('[aria-modal="true"]')) return // comments and other boxes over the page
       if (event.key === ' ' && event.target.closest?.('button, a')) return
       const actions = {
         ArrowDown: () => go(1),

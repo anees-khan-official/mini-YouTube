@@ -10,15 +10,12 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.UUID;
 import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -36,7 +33,6 @@ public class AccountService {
 
     private static final Logger log = LoggerFactory.getLogger(AccountService.class);
     private static final long MAX_PHOTO_BYTES = 1024 * 1024;
-    private static final int MAX_PHOTO_SIDE = 4096;
     private static final int AVATAR_SIDE = 256;
 
     private final UserRepository users;
@@ -45,15 +41,17 @@ public class AccountService {
     private final VideoService videos;
     private final UploadService uploads;
     private final StorageService storage;
+    private final PasswordResetService resets;
 
     AccountService(UserRepository users, PasswordEncoder passwords, AuthService auth, VideoService videos,
-            UploadService uploads, StorageService storage) {
+            UploadService uploads, StorageService storage, PasswordResetService resets) {
         this.users = users;
         this.passwords = passwords;
         this.auth = auth;
         this.videos = videos;
         this.uploads = uploads;
         this.storage = storage;
+        this.resets = resets;
     }
 
     public UserResponse updateProfile(Long userId, ProfileRequest request) {
@@ -70,7 +68,7 @@ public class AccountService {
      */
     public UserResponse setAvatar(Long userId, MultipartFile file) {
         User user = find(userId);
-        BufferedImage source = readPhoto(file);
+        BufferedImage source = Pictures.read(file, MAX_PHOTO_BYTES);
         int side = Math.min(source.getWidth(), source.getHeight());
         int left = (source.getWidth() - side) / 2;
         int top = (source.getHeight() - side) / 2;
@@ -116,6 +114,7 @@ public class AccountService {
             throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
         }
         user.setEmail(next);
+        resets.forget(userId); // a code sent to the old address stops working
         return UserResponse.from(user);
     }
 
@@ -133,6 +132,7 @@ public class AccountService {
     public AuthResponse endOtherSessions(Long userId) {
         User user = find(userId);
         user.endSessions();
+        resets.forget(userId);
         return auth.tokenFor(user);
     }
 
@@ -178,37 +178,6 @@ public class AccountService {
                     storage.delete(old);
                 }
             });
-        }
-    }
-
-    private static BufferedImage readPhoto(MultipartFile file) {
-        if (file.getSize() > MAX_PHOTO_BYTES) {
-            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "The photo is larger than 1 MB");
-        }
-        ApiException notAPhoto = new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                "Choose a JPEG or PNG picture");
-        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(file.getBytes()))) {
-            var readers = ImageIO.getImageReaders(in);
-            if (!readers.hasNext()) {
-                throw notAPhoto;
-            }
-            ImageReader reader = readers.next();
-            try {
-                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
-                if (!format.equals("jpeg") && !format.equals("png")) {
-                    throw notAPhoto;
-                }
-                reader.setInput(in);
-                // checked before decoding, so a tiny file cannot claim a huge picture
-                if (reader.getWidth(0) > MAX_PHOTO_SIDE || reader.getHeight(0) > MAX_PHOTO_SIDE) {
-                    throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "The picture is too large");
-                }
-                return reader.read(0);
-            } finally {
-                reader.dispose();
-            }
-        } catch (IOException | IllegalArgumentException e) {
-            throw notAPhoto; // damaged file
         }
     }
 }

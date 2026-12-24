@@ -1,6 +1,6 @@
 import { Film, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { formatViews } from '../utils/format.js'
+import { formatDuration, formatViews } from '../utils/format.js'
 import Avatar from './Avatar.jsx'
 
 const grid = 'grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4'
@@ -17,7 +17,7 @@ export function ShortsHeading({ children }) {
 
 function ShortCard({ video }) {
   return (
-    <article className="short group relative aspect-9/16 overflow-clip rounded-xl bg-neutral-900 text-white shadow-card">
+    <article className="short group relative aspect-9/16 overflow-clip rounded-xl bg-neutral-900 text-white shadow-card max-md:rounded-2xl max-md:border max-md:border-line">
       <Link to={`/shorts/${video.id}`} className="absolute inset-0">
         {video.thumbnailUrl
           ? <img src={video.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />
@@ -27,9 +27,13 @@ function ShortCard({ video }) {
           <span className="mt-1.5 block text-right text-xs text-white/70">{formatViews(video.views)}</span>
         </span>
       </Link>
-      <Link to={`/channel/${video.uploaderId}`} title={video.uploaderName} aria-label={video.uploaderName} className="absolute right-2 top-2 rounded-full ring-2 ring-white/80">
+      <Link to={`/channel/${video.uploaderId}`} title={video.uploaderName} aria-label={video.uploaderName} className="absolute right-2 top-2 rounded-full ring-2 ring-white/80 max-md:hidden">
         <Avatar name={video.uploaderName} src={video.uploaderAvatarUrl} />
       </Link>
+      {/* phones show the length in that corner */}
+      {video.durationSeconds > 0 && (
+        <span className="pointer-events-none absolute right-2 top-2 rounded-lg bg-black/65 px-2 py-0.5 text-xs font-semibold backdrop-blur-sm md:hidden">{formatDuration(video.durationSeconds)}</span>
+      )}
     </article>
   )
 }

@@ -63,7 +63,7 @@ function Panel({ messages, setMessages, busy, setBusy, onClose }) {
 
   return (
     <div role="dialog" aria-label="AI Assistant" data-no-pull onKeyDown={(event) => event.key === 'Escape' && onClose()}
-      className="card fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-[min(34rem,calc(100dvh-9rem))] flex-col overflow-hidden shadow-2xl md:left-auto md:right-5 md:w-96 lg:bottom-5">
+      className="card glass-pop fixed inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex h-[min(34rem,calc(100dvh-9.5rem))] flex-col overflow-hidden shadow-2xl md:left-auto md:right-5 md:w-96 lg:bottom-5">
       <div className="flex items-center gap-2.5 border-b border-line py-2.5 pl-3.5 pr-2">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-linear-to-br from-accent to-accent2 text-white"><Sparkles className="size-4.5" /></span>
         <div className="min-w-0 flex-1">
@@ -128,7 +128,7 @@ export default function Assistant({ hidden = false }) {
   if (hidden) return null
   return (
     <button onClick={() => setOpen(true)} aria-label="Open AI Assistant" title="AI Assistant"
-      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-30 grid size-13 place-items-center rounded-full bg-linear-to-br from-accent to-accent2 text-white shadow-lg shadow-accent/40 transition hover:scale-105 lg:bottom-6 lg:right-6">
+      className="halo fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-3 z-30 grid size-13 place-items-center rounded-full bg-linear-to-br from-accent to-accent2 text-white shadow-lg shadow-accent/40 transition hover:scale-105 lg:bottom-6 lg:right-6">
       <Sparkles className="size-6" />
     </button>
   )

@@ -1,9 +1,9 @@
 # Testing report
 
-Tested on 23 December 2026, Windows 11, Java 25, PostgreSQL 17, FFmpeg 9.1, Microsoft Edge.
+Tested on 23 and 24 December 2026, Windows 11, Java 25, PostgreSQL 17, FFmpeg 9.1, Microsoft Edge.
 
 ## Automated tests
-`cd backend`, then `.\mvnw test`: **48 tests, 0 failures**.
+`cd backend`, then `.\mvnw test`: **60 tests, 0 failures**.
 
 | Class | Tests | Covers |
 |---|---|---|
@@ -12,7 +12,10 @@ Tested on 23 December 2026, Windows 11, Java 25, PostgreSQL 17, FFmpeg 9.1, Micr
 | `UploadTests` | 7 | Single and chunked upload, invalid files, size limits, categories, shorts |
 | `StreamTests` | 5 | Range requests, signed links |
 | `AccountTests` | 6 | Channel name, photo, email, password, paused history, account deletion |
-| `LibraryTests` | 5 | Likes, watch later, history, subscriptions, trending order, channel analytics, feedback |
+| `CommunityTests` | 6 | Comments and replies, emoji and stickers, private videos, reports and admin, playlists, own thumbnail |
+| `PasswordResetTests` | 3 | Emailed code, 5 wrong tries, expiry, old sign-ins ended |
+| `MailerTests` | 2 | Sending through a stand-in mail server |
+| `LibraryTests` | 6 | Likes, watch later, history, subscriptions, trending order, channel analytics, feedback, watch positions |
 | `AssistantTests` | 2 | Built-in answers in English and Roman Urdu, refused requests |
 | `AssistantServiceTests` | 3 | What is sent to Claude, guests kept off it, refusals and errors (stand-in server, no real calls) |
 | `ProcessingTests` | 3 | HLS renditions, failure and retry |
@@ -73,9 +76,11 @@ repository.
 ## Channel analytics
 | Check | Result |
 |---|---|
-| Totals and the 7 daily counts match the views and likes that were made | Pass |
+| Totals and the daily counts match the views and likes that were made | Pass |
+| 7 and 30 days; top videos in the right order; a video not watched in those days is left out | Pass |
+| Tooltips and dates of the 30 day graph stay on screen and do not overlap | Pass |
 | A channel without views shows an empty graph | Pass |
-| Hovering (or tapping) a bar shows its day and views; a table lists all seven | Pass |
+| Hovering (or tapping) a bar shows its day and views; a table lists every day | Pass |
 | Other accounts and guests do not see the panel; the API needs a login | Pass |
 | Desktop, 360 px phone width and light theme | Pass |
 
@@ -105,6 +110,37 @@ Checked in the browser at desktop and 360 px phone widths, without an AI key.
 | A real answer from Claude | Not tested (no key) |
 
 ![Assistant](screenshots/assistant.png)
+
+## Comments, playlists, reports, thumbnails, forgot password
+Checked in the browser with demo accounts, desktop and 360 px phone widths.
+
+| Check | Result |
+|---|---|
+| Comment, reply, delete; guests can read and are asked to log in to write | Pass |
+| Create, rename and delete a playlist; add and remove videos; another account cannot open it | Pass |
+| Report from the watch page and a short; admin keeps or deletes; users cannot open `/admin` | Pass |
+| Comments, save and report beside a short on a 360 x 640 phone | Pass |
+| Thumbnail while uploading and in Your Videos, and back to the picture from the video | Pass |
+| Forgot password with the code from the backend log; wrong code refused; old sign-in ended | Pass |
+| A real email through an SMTP account | Not tested (no account set up) |
+| Emoji go where the cursor is; stickers are sent as comments and replies and stay after a reload | Pass |
+| Emoji and stickers beside a short on a 360 px phone; Escape closes the panel first | Pass |
+
+| ![Admin panel](screenshots/admin.png) | ![Save to playlist](screenshots/playlist.png) | ![Comments on a short](screenshots/comments-phone.png) |
+|---|---|---|
+
+## Autoplay next, continue watching, install
+Checked in the browser with demo accounts.
+
+| Check | Result |
+|---|---|
+| The next video is offered at the end, starts after the countdown; Cancel and the switch stop it | Pass |
+| Play all follows the playlist in order and stops after the last video | Pass |
+| A video goes on where it was left after a pause, a reload or leaving the page; also for a guest | Pass |
+| Start over goes to the beginning; a finished video starts at the beginning | Pass |
+| The manifest loads and the browser finds the site installable | Pass |
+| Without a connection the offline page shows | Pass |
+| Installing on a real Android phone or iPhone | Not tested |
 
 ## API responses
 

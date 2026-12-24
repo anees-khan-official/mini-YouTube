@@ -30,6 +30,8 @@ management:
       exposure:
         include: health
   health:
+    mail:
+      enabled: false   # the site works without email
     diskspace:
       # Health turns DOWN when the disk that holds the videos is nearly full
       path: ${STORAGE_ROOT:../storage}
@@ -40,6 +42,15 @@ app:
   assistant:
     api-key: ${ANTHROPIC_API_KEY:}
     use-sign-in: ${ASSISTANT_USE_SIGN_IN:false}   # use an "ant auth login" sign-in instead of a key
+  # "Forgot password" emails. Without a host the code is written to the backend log.
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
+  # Existing accounts with these addresses (comma separated) become admins at startup
+  admin-emails: ${ADMIN_EMAILS:}
   captcha:
     enabled: ${CAPTCHA_ENABLED:true}
   # Per address, or per account once signed in
@@ -54,6 +65,9 @@ app:
     views-per-minute: 60
     feedback-per-hour: 10
     assistant-per-hour: 30     # each one can cost money when the AI is on
+    comments-per-minute: 15
+    reports-per-hour: 20
+    reset-per-hour: 5          # password codes, per address and per email
   ffmpeg:
     path: ${FFMPEG_PATH:ffmpeg}
     probe-path: ${FFPROBE_PATH:ffprobe}

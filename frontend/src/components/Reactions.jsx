@@ -1,10 +1,24 @@
-import { Clock, ThumbsUp } from 'lucide-react'
+import { Clock, Flag, ListPlus, ThumbsUp } from 'lucide-react'
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth.js'
 import useToggle from '../hooks/useToggle.js'
+import ReportDialog from './ReportDialog.jsx'
+import SaveDialog from './SaveDialog.jsx'
 
-/** The Like and Watch later buttons under a video. */
-export default function Reactions({ videoId }) {
+/** The buttons under a video: like, watch later, playlist and report. */
+export default function Reactions({ videoId, ownerId }) {
   const { state, busy, switchTo } = useToggle(`/videos/${videoId}/reactions`)
+  const { user } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [dialog, setDialog] = useState(null) // 'save' or 'report'
   if (!state) return null
+
+  function open(name) {
+    if (!user) navigate('/login', { state: { from: location.pathname } })
+    else setDialog(name)
+  }
 
   return (
     <>
@@ -16,6 +30,12 @@ export default function Reactions({ videoId }) {
         <Clock className={`size-4 ${state.saved ? 'text-glow' : ''}`} />
         {state.saved ? 'Saved' : 'Watch later'}
       </button>
+      <button className="btn btn-ghost" onClick={() => open('save')}><ListPlus className="size-4" />Playlist</button>
+      {user?.id !== ownerId && (
+        <button className="btn btn-ghost" onClick={() => open('report')}><Flag className="size-4" />Report</button>
+      )}
+      {dialog === 'save' && <SaveDialog videoId={videoId} onClose={() => setDialog(null)} />}
+      {dialog === 'report' && <ReportDialog videoId={videoId} onClose={() => setDialog(null)} />}
     </>
   )
 }

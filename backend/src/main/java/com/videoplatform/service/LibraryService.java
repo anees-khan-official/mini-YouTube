@@ -2,11 +2,14 @@ package com.videoplatform.service;
 
 import com.videoplatform.dto.ChannelResponse;
 import com.videoplatform.dto.PageResponse;
+import com.videoplatform.dto.Position;
 import com.videoplatform.dto.ReactionsResponse;
 import com.videoplatform.dto.SubscriptionResponse;
 import com.videoplatform.dto.VideoResponse;
+import com.videoplatform.entity.User;
 import com.videoplatform.entity.Video;
 import com.videoplatform.exception.ApiException;
+import com.videoplatform.repository.UserRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -40,7 +43,10 @@ public class LibraryService {
     private final VideoService videos;
     private final ChannelService channels;
 
-    LibraryService(JdbcClient jdbc, VideoService videos, ChannelService channels) {
+    private final UserRepository users;
+
+    LibraryService(JdbcClient jdbc, VideoService videos, ChannelService channels, UserRepository users) {
+        this.users = users;
         this.jdbc = jdbc;
         this.videos = videos;
         this.channels = channels;
@@ -72,7 +78,8 @@ public class LibraryService {
                 has("select count(*) from video_likes where user_id = :user and video_id = :id", userId, videoId),
                 has("select count(*) from watch_later where user_id = :user and video_id = :id", userId, videoId),
                 subscribers(channel),
-                subscribed(channel, userId));
+                subscribed(channel, userId),
+                count("select count(*) from comments where video_id = :id", videoId));
     }
 
     @Transactional
@@ -87,10 +94,49 @@ public class LibraryService {
         return reactions(videoId, userId);
     }
 
+    /** Where to go on; 0 while the history is paused. */
+    public Position position(Long videoId, Long userId) {
+        videos.visible(videoId, userId);
+        if (!savesHistory(userId)) {
+            return new Position(0);
+        }
+        return new Position(jdbc.sql("select seconds from watch_positions where user_id = :user and video_id = :id")
+                .param("user", userId)
+                .param("id", videoId)
+                .query(Long.class)
+                .optional()
+                .orElse(0L));
+    }
+
+    /**
+     * Keeps the place in a video. The very beginning and the last moments are not kept, so a
+     * finished video starts again. Nothing changes while the history is paused.
+     */
+    @Transactional
+    public void savePosition(Long videoId, Long userId, long seconds) {
+        Video video = videos.visible(videoId, userId);
+        if (!savesHistory(userId)) {
+            return;
+        }
+        Long length = video.getDurationSeconds();
+        boolean atEnd = length != null && seconds >= length - Math.max(5, length / 20);
+        if (seconds < 5 || atEnd) {
+            jdbc.sql("delete from watch_positions where user_id = :user and video_id = :id")
+                    .param("user", userId).param("id", videoId).update();
+            return;
+        }
+        jdbc.sql("""
+                        insert into watch_positions (user_id, video_id, seconds) values (:user, :id, :seconds)
+                        on conflict (user_id, video_id)
+                        do update set seconds = excluded.seconds, updated_at = now()""")
+                .param("user", userId).param("id", videoId).param("seconds", seconds).update();
+    }
+
     /** The views stay counted; they are only no longer linked to the account. */
     @Transactional
     public void clearHistory(Long userId) {
         jdbc.sql("update video_views set user_id = null where user_id = :user").param("user", userId).update();
+        jdbc.sql("delete from watch_positions where user_id = :user").param("user", userId).update();
     }
 
     public SubscriptionResponse subscription(Long channelId, Long userId) {
@@ -143,6 +189,10 @@ public class LibraryService {
                 .param("user", userId)
                 .param("id", videoId)
                 .update();
+    }
+
+    private boolean savesHistory(Long userId) {
+        return users.findById(userId).map(User::isSaveHistory).orElse(false);
     }
 
     private long subscribers(Long channelId) {
