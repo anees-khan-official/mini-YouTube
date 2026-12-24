@@ -1,0 +1,200 @@
+import { Clock, Play, Share2, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import api from '../api/client.js'
+import useToggle from '../hooks/useToggle.js'
+import useWatchReport from '../hooks/useWatchReport.js'
+import { formatViews } from '../utils/format.js'
+import { getPreferences } from '../utils/preferences.js'
+import Avatar from './Avatar.jsx'
+import SubscribeButton from './SubscribeButton.jsx'
+import Verified from './Verified.jsx'
+
+function Action({ label, text, onClick, children, ...rest }) {
+  return (
+    <button onClick={onClick} aria-label={label} title={label} className="flex w-14 flex-col items-center gap-1 text-[11px] font-semibold disabled:opacity-60" {...rest}>
+      <span className="grid size-11 place-items-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-accent">{children}</span>
+      <span className="max-w-full truncate max-md:drop-shadow-[0_1px_2px_black] max-md:text-white">{text}</span>
+    </button>
+  )
+}
+
+/** The buttons beside a short: like, save, share and sound. */
+function Actions({ video, muted, onToggleSound }) {
+  const { state, busy, switchTo } = useToggle(`/videos/${video.id}/reactions`)
+  const [copied, setCopied] = useState(false)
+
+  async function share() {
+    const url = `${window.location.origin}/shorts/${video.id}`
+    try {
+      if (navigator.share) await navigator.share({ title: video.title, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      }
+    } catch {
+      // closing the share sheet is not an error
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-3 max-md:absolute max-md:bottom-5 max-md:right-1 md:self-end md:pb-2">
+      <Action label={state?.liked ? 'Unlike' : 'Like'} aria-pressed={state?.liked ?? false} disabled={!state || busy} text={state?.likes > 0 ? state.likes : 'Like'} onClick={() => switchTo(`/videos/${video.id}/like`, !state.liked)}>
+        <ThumbsUp className={`size-5 ${state?.liked ? 'fill-current text-glow' : ''}`} />
+      </Action>
+      <Action label="Watch later" aria-pressed={state?.saved ?? false} disabled={!state || busy} text={state?.saved ? 'Saved' : 'Save'} onClick={() => switchTo(`/videos/${video.id}/watch-later`, !state.saved)}>
+        <Clock className={`size-5 ${state?.saved ? 'text-glow' : ''}`} />
+      </Action>
+      <Action label="Share" text={copied ? 'Copied' : 'Share'} onClick={share}><Share2 className="size-5" /></Action>
+      <Action label={muted ? 'Unmute' : 'Mute'} text={muted ? 'Muted' : 'Sound'} onClick={onToggleSound}>
+        {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+      </Action>
+    </div>
+  )
+}
+
+/**
+ * One full-screen short. Only the one on screen plays; its neighbours (near) are loaded so that
+ * the next swipe starts at once.
+ */
+export default function ShortSlide({ video, active, near, muted, paused, onTogglePlay, onToggleSound, onBlocked }) {
+  const element = useRef(null)
+  const bar = useRef(null)
+  const { start, progress, jump, report, finish } = useWatchReport()
+  // a list does not give the addresses of the video, only the single video does
+  const [source, setSource] = useState(video.streamUrl ? video : null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (!near || source) return undefined
+    let cancelled = false
+    api.get(`/videos/${video.id}`)
+      .then(({ data }) => !cancelled && setSource(data))
+      .catch(() => !cancelled && setFailed(true))
+    return () => { cancelled = true }
+  }, [near, source, video.id])
+
+  const play = useCallback(() => {
+    const media = element.current
+    if (!media || !active || paused) return
+    media.play().catch((error) => {
+      // browsers allow sound only after a tap or a key: start silently and offer the sound
+      if (error.name !== 'NotAllowedError') return
+      media.muted = true
+      onBlocked()
+      media.play().catch(() => {})
+    })
+  }, [active, paused, onBlocked])
+
+  // the video is attached only while it is on screen or next to it
+  useEffect(() => {
+    if (!near || !source) return undefined
+    const media = element.current
+    let hls
+    let cancelled = false
+    if (source.hlsUrl) {
+      import('hls.js').then(({ default: Hls }) => {
+        if (cancelled) return
+        if (!Hls.isSupported()) {
+          media.src = source.hlsUrl // Safari on iPhone plays HLS itself
+          return
+        }
+        hls = new Hls()
+        if (getPreferences().dataSaver) hls.on(Hls.Events.MANIFEST_PARSED, () => { hls.autoLevelCapping = 0 })
+        // the original file is the fallback when the converted one cannot be played
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          if (!data.fatal) return
+          hls.destroy()
+          media.src = source.streamUrl
+        })
+        hls.loadSource(source.hlsUrl)
+        hls.attachMedia(media)
+      }).catch(() => { media.src = source.streamUrl })
+    } else {
+      media.src = source.streamUrl
+    }
+    return () => {
+      cancelled = true
+      hls?.destroy()
+      media.removeAttribute('src')
+      media.load()
+    }
+  }, [near, source])
+
+  useEffect(() => {
+    const media = element.current
+    if (!media) return
+    media.muted = muted
+    media.volume = getPreferences().volume || 0.5
+  }, [muted, near])
+
+  useEffect(() => {
+    if (active && !paused) play()
+    else element.current?.pause()
+  }, [active, paused, play, near])
+
+  // leaving a short ends that play; coming back counts as a new one
+  useEffect(() => {
+    if (!active) return undefined
+    const media = element.current
+    return () => {
+      finish()
+      if (media) media.currentTime = 0
+    }
+  }, [active, finish])
+
+  const countView = () => api.post(`/videos/${video.id}/views`)
+    .then(({ data }) => (data.viewId ? { url: `/api/videos/${video.id}/views/${data.viewId}`, key: data.key } : null))
+    .catch(() => null) // a missed count must not disturb playback
+
+  return (
+    <article aria-label={video.title} data-active={active} className="relative flex h-full snap-start snap-always items-center justify-center md:gap-3 md:py-3">
+      <div className="relative size-full overflow-clip bg-black text-white md:w-auto md:aspect-9/16 md:rounded-2xl md:shadow-card">
+        {video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-[.4]" />}
+        {near ? (
+          <video
+            ref={element}
+            className="relative size-full object-contain"
+            poster={video.thumbnailUrl ?? undefined}
+            preload="auto"
+            loop
+            playsInline
+            onCanPlay={() => { setFailed(false); play() }}
+            onError={(event) => event.target.getAttribute('src') && !event.target.src.startsWith('blob:') && setFailed(true)}
+            onPlaying={() => active && start(countView)}
+            onPause={report}
+            onSeeking={jump}
+            onTimeUpdate={(event) => {
+              const { currentTime, duration } = event.target
+              progress(currentTime)
+              if (duration) bar.current.style.width = `${(currentTime / duration) * 100}%`
+            }}
+          />
+        ) : (
+          video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" loading="lazy" className="relative size-full object-contain" />
+        )}
+        <button onClick={onTogglePlay} aria-label={paused ? 'Play video' : 'Pause video'} tabIndex={active ? 0 : -1} className="absolute inset-0 grid size-full place-items-center">
+          {active && paused && <span className="grid size-16 place-items-center rounded-full bg-black/55 backdrop-blur"><Play className="size-7 fill-current" /></span>}
+        </button>
+
+        {failed && <p role="alert" className="pointer-events-none absolute inset-x-6 top-1/3 rounded-xl bg-black/70 px-4 py-3 text-center text-sm">This short could not be played. Swipe to the next one.</p>}
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/45 to-transparent px-3 pb-4 pt-16 max-md:pr-18">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2.5">
+            <Link to={`/channel/${video.uploaderId}`} className="flex min-w-0 items-center gap-2">
+              <Avatar name={video.uploaderName} src={video.uploaderAvatarUrl} size="sm" />
+              <strong className="truncate text-sm">{video.uploaderName}</strong>
+              <Verified show={video.uploaderVerified} />
+            </Link>
+            {near && <SubscribeButton channelId={video.uploaderId} />}
+          </div>
+          <p className="mt-2 line-clamp-2 text-sm font-semibold wrap-anywhere">{video.title}</p>
+          <p className="mt-0.5 text-xs text-white/70">{formatViews(video.views)}</p>
+        </div>
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25"><div ref={bar} className="h-full w-0 bg-glow" /></div>
+      </div>
+      {near && <Actions video={video} muted={muted} onToggleSound={onToggleSound} />}
+    </article>
+  )
+}

@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+/* colors taken from the MiniTube design */
+:root {
+  --bg: #06070f;
+  --surface: #0e1122;
+  --surface2: #171b34;
+  --line: #232849;
+  --fg: #f4f5ff;
+  --muted: #a3a8c3;
+  --glow: #a64dff;
+  --card-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+  /* room the phone bottom bar takes */
+  --bottom-bar: calc(3.75rem + env(safe-area-inset-bottom));
+}
+
+:root[data-theme='light'] {
+  --bg: #f6f6fd;
+  --surface: #ffffff;
+  --surface2: #ececf8;
+  --line: #e0e1f1;
+  --fg: #14142a;
+  --muted: #5f6382;
+  --glow: #6a12ee;
+  --card-shadow: 0 10px 30px rgb(40 30 110 / 0.1);
+  color-scheme: light;
+}
+
+@media (min-width: 64rem) {
+  :root { --bottom-bar: 0px; }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-glow: var(--glow); /* purple used for text */
+  --color-accent: #7a17fb;
+  --color-accent2: #4a14d4;
+  --color-blue: #1634f5;
+  --shadow-card: var(--card-shadow);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-fg antialiased;
+    /* our own pull-to-refresh replaces the browser's full page reload */
+    overscroll-behavior-y: contain;
+  }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  h1 { @apply text-2xl font-bold tracking-tight; }
+  :focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+}
+
+@layer components {
+  .btn { @apply inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-semibold transition disabled:opacity-50; }
+  .btn-primary { @apply bg-linear-to-br from-accent to-accent2 text-white shadow-lg shadow-accent/25 hover:brightness-115; }
+  .btn-ghost { @apply bg-surface2 text-fg hover:brightness-125; }
+  .btn-sm { @apply h-8 px-3 text-xs; }
+  .icon-btn { @apply grid size-10 shrink-0 place-items-center rounded-full bg-surface2 transition hover:brightness-125; }
+  .card { @apply rounded-2xl border border-line bg-surface shadow-card; }
+  .input { @apply w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted focus:border-accent disabled:opacity-60; }
+  .field { @apply flex flex-col gap-1.5 text-xs font-semibold text-muted; }
+  .field .input { @apply font-normal text-fg; }
+  .skeleton { @apply animate-pulse rounded-xl bg-surface2; }
+
+  .chip { @apply flex h-9 shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 text-[13px] font-medium transition hover:border-accent md:h-10 md:px-4.5 md:text-[13.5px]; }
+  .chip-on { @apply border-transparent bg-accent text-white shadow-lg shadow-accent/30; }
+  .menu-item { @apply flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface2; }
+
+  .hero-art { animation: fade-in 0.6s ease; }
+  @keyframes fade-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .hero-art { animation: none; } }
+
+  /* seek and volume bars in the player */
+  .range { @apply h-1.5 cursor-pointer appearance-none rounded-full; }
+  .range::-webkit-slider-thumb { @apply size-3.5 appearance-none rounded-full bg-white shadow; }
+  .range::-moz-range-thumb { @apply size-3.5 rounded-full border-0 bg-white; }
+}

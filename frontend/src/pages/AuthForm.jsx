@@ -1,0 +1,68 @@
+import { useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth.js'
+import Captcha from '../components/Captcha.jsx'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import Logo from '../components/Logo.jsx'
+
+/** Used for both login and registration. */
+export default function AuthForm({ mode }) {
+  const isRegister = mode === 'register'
+  const { user, login, register } = useAuth()
+  const location = useLocation()
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [code, setCode] = useState(0)
+
+  if (user) return <Navigate to={location.state?.from ?? '/'} replace />
+
+  async function submit(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await (isRegister ? register : login)(Object.fromEntries(new FormData(event.target)))
+    } catch (failure) {
+      setError(failure)
+      setBusy(false)
+      setCode((v) => v + 1) // each code works only once
+    }
+  }
+
+  const link = 'font-semibold text-glow'
+  return (
+    <div className="card mx-auto mt-4 max-w-100 p-7">
+      <Logo className="mb-4" />
+      <h1>{isRegister ? 'Create account' : 'Welcome back'}</h1>
+      <p className="mb-5 mt-1.5 text-sm text-muted">
+        {isRegister ? 'Join to upload and share your videos.' : 'Sign in to upload and manage your videos.'}
+      </p>
+      <form className="flex flex-col gap-3.5" onSubmit={submit}>
+        {isRegister && (
+          <label className="field">Name<input className="input" name="name" required maxLength={150} autoComplete="name" /></label>
+        )}
+        <label className="field">Email<input className="input" name="email" type="email" required maxLength={150} autoComplete="email" placeholder="you@example.com" /></label>
+        <label className="field">
+          Password
+          <input
+            className="input"
+            name="password"
+            type="password"
+            required
+            minLength={isRegister ? 8 : undefined}
+            maxLength={72}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+          />
+        </label>
+        <Captcha version={code} onNew={() => setCode((v) => v + 1)} />
+        {error && <ErrorMessage error={error} />}
+        <button className="btn btn-primary mt-1.5 h-11" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Register' : 'Login'}</button>
+      </form>
+      <p className="mt-4 text-center text-sm text-muted">
+        {isRegister
+          ? <>Already have an account? <Link to="/login" state={location.state} className={link}>Login</Link></>
+          : <>New here? <Link to="/register" state={location.state} className={link}>Create an account</Link></>}
+      </p>
+    </div>
+  )
+}

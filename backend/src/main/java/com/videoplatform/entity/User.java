@@ -1,0 +1,118 @@
+package com.videoplatform.entity;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import org.hibernate.annotations.CreationTimestamp;
+
+@Entity
+@Table(name = "users")
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+
+    private String email;
+
+    private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    private Role role = Role.USER;
+
+    @CreationTimestamp
+    @Column(updatable = false)
+    private Instant createdAt;
+
+    /** The channel description. */
+    private String about;
+
+    private String avatarPath;
+
+    private boolean saveHistory = true;
+
+    /** A login token is only valid while it carries this number. */
+    private int tokenVersion;
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getAbout() {
+        return about;
+    }
+
+    public void setAbout(String about) {
+        this.about = about;
+    }
+
+    public String getAvatarPath() {
+        return avatarPath;
+    }
+
+    public void setAvatarPath(String avatarPath) {
+        this.avatarPath = avatarPath;
+    }
+
+    /** Null without a photo. The query part changes with every new photo, so it can be cached. */
+    public String getAvatarUrl() {
+        if (avatarPath == null) {
+            return null;
+        }
+        String file = avatarPath.substring(avatarPath.lastIndexOf('/') + 1);
+        return "/api/users/" + id + "/avatar?v=" + file.substring(0, 8);
+    }
+
+    public boolean isSaveHistory() {
+        return saveHistory;
+    }
+
+    public void setSaveHistory(boolean saveHistory) {
+        this.saveHistory = saveHistory;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void endSessions() {
+        tokenVersion++;
+    }
+}

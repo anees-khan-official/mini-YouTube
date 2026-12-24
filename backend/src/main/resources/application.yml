@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: video-platform
+  config:
+    # Local settings from the .env file in the project root (not committed)
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:video_streaming_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # tables are created by Flyway, never by Hibernate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_SIZE:2GB}
+      max-request-size: ${MAX_UPLOAD_SIZE:2GB}
+
+server:
+  port: ${SERVER_PORT:8090}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    diskspace:
+      # Health turns DOWN when the disk that holds the videos is nearly full
+      path: ${STORAGE_ROOT:../storage}
+      threshold: ${MIN_FREE_SPACE:500MB}
+
+app:
+  # The Help assistant. Without a key it answers from the built-in help texts.
+  assistant:
+    api-key: ${ANTHROPIC_API_KEY:}
+    use-sign-in: ${ASSISTANT_USE_SIGN_IN:false}   # use an "ant auth login" sign-in instead of a key
+  captcha:
+    enabled: ${CAPTCHA_ENABLED:true}
+  # Per address, or per account once signed in
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    login-per-minute: 10
+    login-failures: 5          # wrong passwords for one email before it is locked
+    login-lockout: 15m
+    register-per-hour: 20
+    captcha-per-minute: 30
+    uploads-per-hour: ${UPLOADS_PER_HOUR:30}
+    views-per-minute: 60
+    feedback-per-hour: 10
+    assistant-per-hour: 30     # each one can cost money when the AI is on
+  ffmpeg:
+    path: ${FFMPEG_PATH:ffmpeg}
+    probe-path: ${FFPROBE_PATH:ffprobe}
+  media:
+    # On startup, finish videos that were never processed or were interrupted
+    backfill: true
+  processing:
+    timeout: ${PROCESSING_TIMEOUT:2h}
+  upload:
+    max-size: ${MAX_UPLOAD_SIZE:2GB}
+    chunk-size: 10MB
+    min-free-space: ${MIN_FREE_SPACE:500MB}
+  jwt:
+    secret: ${JWT_SECRET}
+    expiry: ${JWT_EXPIRY:12h}
+  storage:
+    root: ${STORAGE_ROOT:../storage}

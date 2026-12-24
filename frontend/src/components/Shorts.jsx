@@ -1,0 +1,39 @@
+import { Film, Zap } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { formatViews } from '../utils/format.js'
+import Avatar from './Avatar.jsx'
+
+const grid = 'grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4'
+
+export function ShortsHeading({ children }) {
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <h2 className="flex items-center gap-2 text-xl font-bold"><Zap className="size-5 fill-glow text-glow" />Shorts</h2>
+      <span className="h-px flex-1 bg-line" />
+      {children}
+    </div>
+  )
+}
+
+function ShortCard({ video }) {
+  return (
+    <article className="short group relative aspect-9/16 overflow-clip rounded-xl bg-neutral-900 text-white shadow-card">
+      <Link to={`/shorts/${video.id}`} className="absolute inset-0">
+        {video.thumbnailUrl
+          ? <img src={video.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />
+          : <span className="grid size-full place-items-center text-white/50"><Film className="size-7" /></span>}
+        <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/50 to-transparent px-2.5 pb-2 pt-12">
+          <span className="line-clamp-2 text-[13px] font-bold leading-snug">{video.title}</span>
+          <span className="mt-1.5 block text-right text-xs text-white/70">{formatViews(video.views)}</span>
+        </span>
+      </Link>
+      <Link to={`/channel/${video.uploaderId}`} title={video.uploaderName} aria-label={video.uploaderName} className="absolute right-2 top-2 rounded-full ring-2 ring-white/80">
+        <Avatar name={video.uploaderName} src={video.uploaderAvatarUrl} />
+      </Link>
+    </article>
+  )
+}
+
+export default function ShortGrid({ videos }) {
+  return <div className={grid}>{videos.map((video) => <ShortCard key={video.id} video={video} />)}</div>
+}

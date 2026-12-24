@@ -1,0 +1,21 @@
+# secrets
+.env
+
+# build output
+node_modules/
+dist/
+target/
+
+# uploaded and processed media
+storage/originals/*
+storage/thumbnails/*
+storage/processed/*
+storage/uploads/
+!storage/**/.gitkeep
+
+*.log
+.vscode/
+.idea/
+
+# design mockups (drafts)
+design/
