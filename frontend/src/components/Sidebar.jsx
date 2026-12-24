@@ -10,7 +10,7 @@ export default function Sidebar({ collapsed = false, onNavigate }) {
   function item({ to, label, icon: Icon }) {
     const active = isCurrent(to, location)
     const look = active
-      ? 'bg-linear-to-r from-[#5a14e6] to-[#3d0aa8]/80 text-white shadow-lg shadow-accent/25 ring-1 ring-inset ring-white/15'
+      ? 'bg-linear-to-r from-[#5a14e6] to-[#3d0aa8]/80 text-white light:from-[#262626] light:to-black shadow-lg shadow-accent/25 ring-1 ring-inset ring-white/15'
       : 'text-fg transition hover:bg-surface2/70 hover:ring-1 hover:ring-inset hover:ring-(--glass-line)'
     return (
       <Link

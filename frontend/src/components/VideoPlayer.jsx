@@ -10,7 +10,7 @@ const control = 'grid size-9 shrink-0 place-items-center rounded-lg transition h
 
 /** How far the seek bar is played (accent) and downloaded (light). */
 const fill = (played, loaded) =>
-  `linear-gradient(to right, #7c5cff ${played}%, rgb(255 255 255 / .45) ${played}% ${loaded}%, rgb(255 255 255 / .22) ${loaded}%)`
+  `linear-gradient(to right, var(--player) ${played}%, rgb(255 255 255 / .45) ${played}% ${loaded}%, rgb(255 255 255 / .22) ${loaded}%)`
 
 /**
  * Plays the HLS renditions when they exist, otherwise the original file. In both cases the
@@ -244,7 +244,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
 
   if (failed) {
     return (
-      <div role="alert" className="flex aspect-video flex-col items-center justify-center gap-4 rounded-2xl bg-black p-4 text-center text-white">
+      <div role="alert" className="on-media flex aspect-video flex-col items-center justify-center gap-4 rounded-2xl bg-black p-4 text-center text-white">
         <TriangleAlert className="size-9 text-amber-400" />
         <p>This video could not be played. Check your connection.</p>
         <button className="btn btn-primary" onClick={() => { setFailed(false); onRetry() }}>Try again</button>
@@ -273,7 +273,7 @@ export default function VideoPlayer({ src, hlsUrl, poster, title, onRetry, onVie
       aria-label={`Video player: ${title}`}
       onKeyDown={onKeyDown}
       onPointerMove={wake}
-      className={`relative overflow-clip bg-black text-white ${fullscreen ? 'size-full' : 'aspect-video max-h-[72vh] w-full rounded-2xl shadow-card'} ${showControls ? '' : 'cursor-none'}`}
+      className={`on-media relative overflow-clip bg-black text-white ${fullscreen ? 'size-full' : 'aspect-video max-h-[72vh] w-full rounded-2xl shadow-card'} ${showControls ? '' : 'cursor-none'}`}
     >
       {poster && <img src={poster} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-[.4]" />}
       <video

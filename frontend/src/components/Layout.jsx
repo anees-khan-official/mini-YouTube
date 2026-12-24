@@ -39,7 +39,7 @@ function BottomBar() {
       </NavLink>
       <NavLink to="/shorts" className={item}><Zap className="size-6" />Shorts</NavLink>
       <span className="flex flex-1 justify-center">
-        <Link to="/upload" aria-label="Upload" className="grid size-14 place-items-center rounded-full bg-linear-to-br from-[#9b2bff] to-accent2 text-white shadow-[0_0_20px_rgb(139_43_255/0.65)]"><Plus className="size-7" /></Link>
+        <Link to="/upload" aria-label="Upload" className="grid size-14 place-items-center rounded-full bg-linear-to-br from-[#9b2bff] to-accent2 text-white shadow-[0_0_20px_rgb(139_43_255/0.65)] light:from-accent light:shadow-[0_4px_14px_rgb(0_0_0/0.25)]"><Plus className="size-7" /></Link>
       </span>
       <NavLink to="/subscriptions" className={item}><TvIcon className="size-6" />Subscriptions</NavLink>
       <NavLink to="/you" className={item}>

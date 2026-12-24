@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
-/* colors taken from the MiniTube design */
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+/* dark theme: the purple and blue of the MiniTube design */
 :root {
   --bg: #06070f;
   --surface: #0e1122;
@@ -8,7 +10,12 @@
   --line: #232849;
   --fg: #f4f5ff;
   --muted: #a3a8c3;
-  --glow: #a64dff;
+  --glow: #a64dff; /* accent used for words and icons */
+  --accent: #7a17fb;
+  --accent2: #4a14d4;
+  --blue: #1634f5;
+  --brand: #a32bff; /* small bright icons and dots */
+  --player: #7c5cff; /* the played part of the video bar */
   --card-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
   /* glass: see-through panels with a thin bright edge */
   --glass: rgb(19 23 46 / 0.55);
@@ -20,20 +27,33 @@
   --bottom-bar: calc(4.75rem + env(safe-area-inset-bottom));
 }
 
+/* light theme, the usual one: white, with everything else in black */
 :root[data-theme='light'] {
-  --bg: #f6f6fd;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface2: #ececf8;
-  --line: #e0e1f1;
-  --fg: #14142a;
-  --muted: #5f6382;
-  --glow: #6a12ee;
-  --card-shadow: 0 10px 30px rgb(40 30 110 / 0.1);
-  --glass: rgb(255 255 255 / 0.66);
-  --glass-strong: rgb(255 255 255 / 0.84);
-  --glass-line: rgb(60 50 140 / 0.12);
-  --glass-shine: rgb(255 255 255 / 0.85);
+  --surface2: #f2f2f2;
+  --line: #e5e5e5;
+  --fg: #0f0f0f;
+  --muted: #606060;
+  --glow: #0f0f0f;
+  --accent: #0f0f0f;
+  --accent2: #000000;
+  --blue: #0f0f0f;
+  --brand: #0f0f0f;
+  --player: #ffffff;
+  --card-shadow: 0 1px 4px rgb(0 0 0 / 0.07);
+  --glass: #ffffff;
+  --glass-strong: rgb(255 255 255 / 0.97);
+  --glass-line: #e5e5e5;
+  --glass-shine: transparent;
   color-scheme: light;
+}
+
+/* videos and banners stay dark on the light theme, so what lies on them turns white */
+:root[data-theme='light'] .on-media {
+  --glow: #ffffff;
+  --brand: #ffffff;
+  --muted: #cfcfcf;
 }
 
 @media (min-width: 64rem) {
@@ -60,10 +80,11 @@
   --color-line: var(--line);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
-  --color-glow: var(--glow); /* purple used for text */
-  --color-accent: #7a17fb;
-  --color-accent2: #4a14d4;
-  --color-blue: #1634f5;
+  --color-glow: var(--glow);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent2);
+  --color-blue: var(--blue);
+  --color-brand: var(--brand);
   --shadow-card: var(--card-shadow);
   --font-sans: 'Inter Variable', system-ui, sans-serif;
 }
@@ -87,7 +108,8 @@
       radial-gradient(34% 34% at 64% 80%, rgb(255 0 72 / 0.1), transparent 70%),
       radial-gradient(28% 28% at 18% 78%, rgb(22 52 245 / 0.14), transparent 70%);
   }
-  :root[data-theme='light'] body::before { opacity: 0.6; }
+  /* the light theme is plain white: no glow and no ribbons */
+  :root[data-theme='light'] body::before, :root[data-theme='light'] body::after { display: none; }
   /* it moves on wide screens only: on phones that would cost battery */
   @media (min-width: 64rem) {
     body::before { animation: drift 28s ease-in-out infinite alternate; }
@@ -110,7 +132,6 @@
         url('/wave-top.svg') top center / 100% auto no-repeat,
         url('/wave-bottom.svg') bottom center / 100% auto no-repeat;
     }
-    :root[data-theme='light'] body::after { opacity: 0.25; }
   }
   button { cursor: pointer; }
   button:disabled { cursor: default; }
@@ -247,6 +268,22 @@
   .logo-float { filter: drop-shadow(0 0 16px rgb(130 50 255 / 0.55)); animation: float 4s ease-in-out infinite; }
   .logo-streak { width: 8rem; height: 2px; border-radius: 99px; background: linear-gradient(90deg, transparent, #7a17fb 30%, #d8b4ff 50%, #7a17fb 70%, transparent); animation: streak 4s ease-in-out infinite; }
 
+  /* what the light theme does differently */
+  :root[data-theme='light'] :is(.logo-mark, .logo-float) { filter: grayscale(1) brightness(0.28) contrast(1.35); }
+  :root[data-theme='light'] .logo-mark { animation: none; }
+  :root[data-theme='light'] .logo-word { background: none; color: var(--fg); }
+  :root[data-theme='light'] .logo-streak { background: linear-gradient(90deg, transparent, #0f0f0f, transparent); }
+  :root[data-theme='light'] .bottom-bar { box-shadow: 0 4px 18px rgb(0 0 0 / 0.12); }
+  :root[data-theme='light'] .hero { border-color: #222; box-shadow: none; }
+  :root[data-theme='light'] .placeholder-card { background: #f7f7f7; }
+  :root[data-theme='light'] :is(.card-wave, .card-dots) { display: none; }
+  :root[data-theme='light'] .on-media .logo-word { color: #fff; }
+  :root[data-theme='light'] .on-media .btn-primary { background: #fff; color: #0f0f0f; box-shadow: none; }
+  :root[data-theme='light'] .on-media .verified { color: #0f0f0f; }
+  @media (hover: hover) {
+    :root[data-theme='light'] :is(.video-card:hover .thumb, .short:hover) { box-shadow: 0 14px 30px rgb(0 0 0 / 0.18); }
+  }
+
   .hero-art { animation: fade-in 0.6s ease; }
   .hero-art img { animation: hero-zoom 7s ease-out backwards; }
   @keyframes fade-in { from { opacity: 0; } }
@@ -265,7 +302,7 @@
 @keyframes sweep { to { transform: translateX(120%); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes grow { from { transform: scaleY(0); } }
-@keyframes halo { from { box-shadow: 0 0 0 0 rgb(122 23 251 / 0.55); } 70%, to { box-shadow: 0 0 0 14px rgb(122 23 251 / 0); } }
+@keyframes halo { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 70%, to { box-shadow: 0 0 0 14px transparent; } }
 @keyframes logo-glow { 50% { filter: drop-shadow(0 0 11px rgb(140 60 255 / 0.9)); } }
 @keyframes float { 50% { transform: translateY(-9px); } }
 @keyframes streak { 50% { transform: scaleX(0.7); opacity: 0.65; } }

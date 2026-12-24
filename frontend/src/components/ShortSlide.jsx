@@ -18,7 +18,7 @@ import Verified from './Verified.jsx'
 function Action({ label, text, onClick, children, ...rest }) {
   return (
     <button onClick={onClick} aria-label={label} title={label} className="flex w-14 flex-col items-center gap-1 text-[11px] font-semibold disabled:opacity-60" {...rest}>
-      <span className="grid size-11 place-items-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md transition hover:bg-accent">{children}</span>
+      <span className="on-media grid size-11 place-items-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md transition hover:bg-accent">{children}</span>
       <span className="max-w-full truncate max-md:drop-shadow-[0_1px_2px_black] max-md:text-white">{text}</span>
     </button>
   )
@@ -181,7 +181,7 @@ export default function ShortSlide({ video, active, near, muted, paused, onToggl
 
   return (
     <article aria-label={video.title} data-active={active} className="relative flex h-full snap-start snap-always items-center justify-center md:gap-3 md:py-3">
-      <div className="relative size-full overflow-clip bg-black text-white md:w-auto md:aspect-9/16 md:rounded-2xl md:shadow-card">
+      <div className="on-media relative size-full overflow-clip bg-black text-white md:w-auto md:aspect-9/16 md:rounded-2xl md:shadow-card">
         {video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-[.4]" />}
         {near ? (
           <video

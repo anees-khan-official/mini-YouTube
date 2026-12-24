@@ -15,7 +15,7 @@ export default function AccountMenu() {
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} aria-label="Account menu" aria-expanded={open} className="block rounded-full max-md:shadow-[0_0_14px_rgb(155_43_255/0.75)] max-md:ring-2 max-md:ring-[#9b2bff]">
+      <button onClick={() => setOpen(!open)} aria-label="Account menu" aria-expanded={open} className="block rounded-full max-md:shadow-[0_0_14px_rgb(155_43_255/0.75)] max-md:ring-2 max-md:ring-[#9b2bff] max-md:light:shadow-none max-md:light:ring-accent">
         <Avatar name={user.name} src={user.avatarUrl} />
       </button>
       {open && (

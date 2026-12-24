@@ -27,8 +27,8 @@ function TrendingIcon({ className }) {
 function RecommendedIcon({ className }) {
   return (
     <>
-      <Star className={`${className} fill-[#a32bff] text-[#a32bff] md:hidden`} />
-      <Flame className={`${className} fill-[#a32bff] text-[#a32bff] max-md:hidden`} />
+      <Star className={`${className} fill-brand text-brand md:hidden`} />
+      <Flame className={`${className} fill-brand text-brand max-md:hidden`} />
     </>
   )
 }
@@ -47,10 +47,10 @@ function Placeholder({ art, decoration }) {
   )
 }
 
-const trendingArt = <Placeholder art={<RisingIcon className="size-12 text-[#a32bff]" />} decoration="card-wave" />
+const trendingArt = <Placeholder art={<RisingIcon className="size-12 text-brand" />} decoration="card-wave" />
 const recommendedArt = (
   <Placeholder
-    art={<span className="grid size-14 place-items-center rounded-full bg-linear-to-br from-[#8b1cff] to-[#3d12c9] text-white shadow-lg shadow-accent/40"><Play className="size-6 fill-current" /></span>}
+    art={<span className="grid size-14 place-items-center rounded-full bg-linear-to-br from-[#8b1cff] to-[#3d12c9] text-white shadow-lg shadow-accent/40 light:from-accent light:to-accent2"><Play className="size-6 fill-current" /></span>}
     decoration="card-dots"
   />
 )

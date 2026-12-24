@@ -40,13 +40,13 @@ export default function Hero({ featured = [], className = '' }) {
       onFocus={(event) => event.target.matches(':focus-visible') && setPaused(true)}
       onBlur={() => setPaused(false)}
       {...handlers}
-      className={`hero relative isolate flex min-h-48 touch-pan-y touch-pinch-zoom select-none overflow-clip rounded-2xl border border-[#2a2380] bg-linear-to-r from-[#050436] via-[#07086a] to-[#0a0a80] text-white max-md:rounded-3xl md:aspect-[4.25] md:max-h-80 md:min-h-56 ${className}`}
+      className={`hero on-media relative isolate flex min-h-48 touch-pan-y touch-pinch-zoom select-none overflow-clip rounded-2xl border border-[#2a2380] bg-linear-to-r from-[#050436] via-[#07086a] to-[#0a0a80] text-white light:border-[#222] light:from-black light:via-[#0f0f0f] light:to-[#1a1a1a] max-md:rounded-3xl md:aspect-[4.25] md:max-h-80 md:min-h-56 ${className}`}
     >
       {video && phone ? (
         // on phones the picture of the video fills the whole banner, shaded where the words are
         <div key={slide} style={follow} className="hero-art absolute inset-0 -z-10">
           <img src={video.thumbnailUrl} alt="" draggable={false} className="size-full object-cover object-[50%_35%]" />
-          <span className="absolute inset-0 bg-linear-to-r from-[#12033a] via-[#1a0650]/80 to-transparent" />
+          <span className="absolute inset-0 bg-linear-to-r from-[#12033a] via-[#1a0650]/80 to-transparent light:from-black light:via-black/70" />
         </div>
       ) : (
         <div key={slide} style={follow} className="hero-art absolute inset-y-0 right-0 -z-10 w-[62%] md:w-[58%]">
@@ -54,7 +54,7 @@ export default function Hero({ featured = [], className = '' }) {
             src={video ? video.thumbnailUrl : '/hero.jpg'}
             alt=""
             draggable={false}
-            className="size-full object-cover object-[65%_30%] [mask-image:linear-gradient(to_right,transparent,black_28%)] md:object-center"
+            className={`size-full object-cover object-[65%_30%] [mask-image:linear-gradient(to_right,transparent,black_28%)] md:object-center ${video ? '' : 'light:brightness-90 light:grayscale'}`}
           />
         </div>
       )}
@@ -62,8 +62,8 @@ export default function Hero({ featured = [], className = '' }) {
       <div style={follow} className="flex max-w-[68%] flex-col items-start justify-center px-4 py-5 md:max-w-[52%] md:px-9">
         {video ? (
           <>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[#c59bff] max-md:text-[11px] max-md:tracking-wide max-md:text-white/75">
-              <Flame className="size-4 fill-[#a32bff] text-[#a32bff] md:hidden" />Popular now
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[#c59bff] max-md:text-[11px] max-md:tracking-wide max-md:text-white/75 light:text-white/85">
+              <Flame className="size-4 fill-brand text-brand md:hidden" />Popular now
             </p>
             <p className="mt-1.5 line-clamp-2 text-2xl font-extrabold leading-tight wrap-anywhere md:text-3xl lg:text-4xl">{video.title}</p>
             <p className="mt-1 max-w-full truncate text-[13px] text-white/75 md:mt-1.5 md:text-base">{video.uploaderName}</p>
@@ -78,7 +78,7 @@ export default function Hero({ featured = [], className = '' }) {
             </div>
             <div className="max-md:hidden">
               <p className="text-4xl font-extrabold leading-[1.12] tracking-tight xl:text-[44px]">
-                Discover<br /><span className="text-[#a32bff]">Amazing Videos</span>
+                Discover<br /><span className="text-brand">Amazing Videos</span>
               </p>
               <p className="mt-2 text-lg text-white/85">Learn <span aria-hidden="true">•</span> Enjoy <span aria-hidden="true">•</span> Explore</p>
             </div>
@@ -106,7 +106,7 @@ export default function Hero({ featured = [], className = '' }) {
         <div className="absolute bottom-2.5 right-3 flex md:bottom-3.5 md:right-4">
           {slides.map((entry, i) => (
             <button key={entry?.id ?? 'welcome'} onClick={() => setIndex(i)} aria-label={`Show slide ${i + 1}`} aria-current={i === slide} className="p-1">
-              <span className={`block size-2 rounded-full md:size-2.5 ${i === slide ? 'bg-[#a32bff]' : 'bg-white/45'}`} />
+              <span className={`block size-2 rounded-full md:size-2.5 ${i === slide ? 'bg-brand' : 'bg-white/45'}`} />
             </button>
           ))}
         </div>
