@@ -1,5 +1,7 @@
 # secrets
 .env
+# the deployment key of docs/DEPLOY.md, should it be made in here by mistake
+minitube_deploy*
 
 # build output
 node_modules/

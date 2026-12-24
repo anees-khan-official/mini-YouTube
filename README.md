@@ -1,5 +1,7 @@
 # MiniTube
 
+[![CI/CD](https://github.com/anees-khan-official/mini-YouTube/actions/workflows/deploy.yml/badge.svg)](https://github.com/anees-khan-official/mini-YouTube/actions/workflows/deploy.yml)
+
 Mini YouTube, shown in the app as **MiniTube**: a video uploading and streaming platform (student assignment): upload a video, FFmpeg converts it
 in the background, and it plays with adaptive quality while it is still downloading.
 
@@ -19,6 +21,12 @@ added yet; see [Notes for Docker and Nginx](#notes-for-docker-and-nginx).
 | `nginx/` | Reverse proxy config (to be added) |
 | `storage/` | Original videos, thumbnails, HLS output (not committed) |
 | `docs/` | [Testing report](docs/TESTING.md), API description, screenshots, demo recording |
+| `deploy/` | Server setup and deployment scripts |
+| `.github/workflows/` | CI/CD: tests on every push, deployment from `main` |
+
+## CI/CD
+GitHub Actions tests every push. A push to `main` also updates the live server, once one is set
+up: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Setup
 You need Java 25, Node.js, PostgreSQL 17 and FFmpeg (Windows: `winget install Gyan.FFmpeg`).

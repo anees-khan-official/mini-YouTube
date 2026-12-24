@@ -1,0 +1,52 @@
+# Every push to main: test first (ci.yml), then send the new version to the live server.
+# The last step is skipped until a server is set up; see docs/DEPLOY.md.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to the live server
+    needs: ci
+    # skipped, not failed, until the repository variable DEPLOY_ENABLED is "true"
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # one deployment at a time
+    concurrency:
+      group: live-server
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: backend-jar
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: release/web
+      - run: mv release/*.jar release/app.jar
+      - name: Load the SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+      - name: Send the new version and switch to it
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: SSH_KEY_FILE="$HOME/.ssh/deploy_key" KNOWN_HOSTS_FILE="$HOME/.ssh/known_hosts" bash deploy/push.sh
