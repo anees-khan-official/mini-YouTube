@@ -1,9 +1,9 @@
 # Testing report
 
-Tested on 23 and 24 December 2026, Windows 11, Java 25, PostgreSQL 17, FFmpeg 9.1, Microsoft Edge.
+Tested on 23 and 24 December 2026, Windows 11, Java 25, PostgreSQL 17, FFmpeg 9.1, Microsoft Edge. The admin panel, permissions and guest accounts were added and tested on 30 December 2026. Docker was tried on 31 December 2026 on Ubuntu (virtual machine).
 
 ## Automated tests
-`cd backend`, then `.\mvnw test`: **60 tests, 0 failures**.
+`cd backend`, then `.\mvnw test`: **70 tests, 0 failures**.
 
 | Class | Tests | Covers |
 |---|---|---|
@@ -21,6 +21,8 @@ Tested on 23 and 24 December 2026, Windows 11, Java 25, PostgreSQL 17, FFmpeg 9.
 | `ProcessingTests` | 3 | HLS renditions, failure and retry |
 | `ThumbnailTests` | 2 | Thumbnail and duration |
 | `DatabaseTests` | 2 | Constraints |
+| `AdminPanelTests` | 8 | Admin-only pages, blocking and deleting users, activity log, tickets, announcements, assistant settings, closed registration, every role switch enforced, admin powers for one account, guest accounts, what the server tells the website each person may do |
+| `AdminOwnerTests`, `SiteContentTests` | see files | The owner account from `.env`, editable website texts |
 | `VideoPlatformApplicationTests` | 1 | Application class |
 
 Browser checks were run with Playwright scripts driving Edge. Those scripts are not part of the
@@ -38,7 +40,7 @@ repository.
 | Change quality | Pass | Switched to 360p and 720p; picture height followed |
 | Slow network | Pass | 1.2 Mbit/s and 150 ms delay: started after 6.8 s, stayed at 360p, no error |
 | Lost connection | Pass | 30 s offline during playback: it stopped at 18 s, then continued by itself |
-| Restart containers | **Not tested** | Docker is not set up yet. After a backend restart all videos, views and files were unchanged |
+| Restart containers | Pass | Ubuntu with Docker Compose: `docker compose down`, then `docker compose up -d`; all four services came back healthy (backend in 22 s) and the website worked as before. The database and the videos are on the volumes `pgdata` and `media`, which `down` keeps |
 | Concurrent viewers | Pass | Two separate browser sessions played the same video at the same time |
 | Delete video | Pass | `204`, then `404`; files removed |
 | Processing failure | Pass | A broken 600 MB file was marked Failed with a message; owner can retry |

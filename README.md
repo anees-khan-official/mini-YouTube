@@ -62,12 +62,16 @@ Stop either one with `Ctrl+C`. The backend prints its log in the terminal.
 | `MAIL_HOST`, `MAIL_PORT` | none, `587` | SMTP server for "Forgot password" emails |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | none | SMTP sign-in and sender address |
 | `ADMIN_EMAILS` | none | Accounts that become admins at startup (comma separated) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | none, none, `Admin` | The owner account, created at startup when missing, and an admin |
+| `HTTP_PORT` | `80` | Docker only: the port the website listens on |
 
 ## Database
 Flyway creates and updates the tables when the backend starts; the scripts are in
 `backend/src/main/resources/db/migration`. Tables: `users`, `videos`, `video_streams`,
 `video_views`, `upload_sessions`, `video_likes`, `watch_later`, `subscriptions`, `feedback`,
-`comments`, `reports`, `playlists`, `playlist_videos`, `password_resets`, `watch_positions`.
+`comments`, `reports`, `playlists`, `playlist_videos`, `password_resets`, `watch_positions`,
+`site_settings` (the editable website texts and the permissions table), `announcements`,
+`activity_logs`.
 
 Changes from the assignment's baseline schema:
 - Timestamps use `TIMESTAMPTZ` so times are unambiguous across time zones.
@@ -78,7 +82,8 @@ Changes from the assignment's baseline schema:
 - `upload_sessions` tracks chunked uploads.
 - `videos.category` groups videos.
 - `video_likes`, `watch_later`, `subscriptions` and `feedback` hold what accounts keep and send.
-- `users` also has `about`, `avatar_path`, `save_history` and `token_version` (for Settings).
+- `users` also has `about`, `avatar_path`, `save_history` and `token_version` (for Settings), and
+  `blocked` and `guest` (a temporary account for a visitor).
 - `comments`, `reports`, `playlists` and `password_resets` hold what their names say.
 - `videos.custom_thumbnail_path` is a picture chosen by the owner.
 - `watch_positions` is where each account stopped in a video.
@@ -120,7 +125,7 @@ Errors use the problem-detail format: `{"status": 404, "detail": "..."}`.
 | `/my-videos` | Your videos: processing status, edit, thumbnail, delete, process again |
 | `/playlists`, `/playlists/:id` | Your playlists (login needed) |
 | `/forgot-password` | A 6 digit code by email, then a new password |
-| `/admin` | Reported videos (admins only) |
+| `/admin/:section` | The admin panel: 23 pages for admins only (see [Admins](#admins)) |
 | `/subscriptions`, `/history`, `/liked`, `/watch-later` | What the account keeps (login needed) |
 | `/settings` | Channel, account, playback, privacy and appearance |
 | `/install` | How to put MiniTube on a phone or computer |
@@ -209,9 +214,25 @@ Register the account first, then add its email to `.env` and restart the backend
 ADMIN_EMAILS=someone@example.com
 ```
 
-An admin has an **Admin panel** in the menu with the reported videos, can edit and delete any video
-and comment, and gets the verified tick. Removing the email from the list does not take the role
-away; for that, run `UPDATE users SET role = 'USER' WHERE email = '...';`
+An admin has the **admin panel** only: signing in as an admin opens `/admin`, a dashboard with its
+own menu (the normal website is not shown to admins). It has 23 pages: Dashboard; Video, Category,
+Comments and Playlist management; Reported content; All, Active and Blocked users; Analytics, Video
+views, Trending and Reports; Support tickets, FAQ and AI assistant management, Contact messages;
+Notifications, Announcements, Website settings, Roles & permissions, Activity logs, Admin profile.
+Admins also get the verified tick. Removing the email from the list does not take the role away;
+for that, run `UPDATE users SET role = 'USER' WHERE email = '...';`
+
+**The owner account:** set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` in `.env`. The account
+is created at startup when it is missing, and is an admin. It signs in with the normal login form.
+Use a long password of your own and change it before the website goes online.
+
+**Roles & permissions:** a table of 10 permissions (watch, like and subscribe, comment, playlists,
+upload, report, edit any content, users, website texts, dashboard) for Guest, User and Admin. Each
+cell is a switch an admin can turn on or off, and the server enforces it at once for everybody
+(`GET /api/admin/permissions`, `PUT /api/admin/permissions/{key}`). The website asks the server
+what the person in front of it may do (`GET /api/permissions`) and only hides what would be
+refused. When guests are allowed more than watching, a visitor gets a temporary guest account on
+its own (deleted after 30 days without use).
 
 ## AI assistant
 `POST /api/assistant` answers from built-in help texts (English and Roman Urdu), so it works with
