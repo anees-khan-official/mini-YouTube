@@ -1,3 +1,25 @@
+# Docker server (Azure): automatic update on every push to `main`
+
+If the website runs with Docker Compose (see the Docker section of the README), a push to `main`
+updates it as follows: the tests run, and when they pass, GitHub connects to the server with ssh,
+runs `git pull` and [deploy/docker-update.sh](../deploy/docker-update.sh) (builds the images one
+after the other, starts them, waits until the backend is healthy). The older steps below, with
+their own scripts and no Docker, are the other way to run the site; use one of the two.
+
+Set once in GitHub (Settings, Secrets and variables, Actions):
+
+| Where | Name | Value |
+|---|---|---|
+| Secret | `SSH_PRIVATE_KEY` | a **separate** key made only for this (never your own key) |
+| Secret | `SSH_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 <server name>` |
+| Variable | `DEPLOY_HOST` | the server's name or address |
+| Variable | `DEPLOY_USER` | `azureuser` |
+| Variable | `DEPLOY_ENABLED` | `true` (until then the last step is skipped) |
+
+Port 22 must stay open to the internet in the server's firewall, as GitHub's addresses change.
+There is no automatic rollback: if the new version does not become healthy the step fails and its
+log lines show why.
+
 # Putting MiniTube online (CI/CD)
 
 ## What happens on a push
