@@ -1,0 +1,8 @@
+# HTTPS in front of everything: gets and renews the certificate by itself.
+# DOMAIN comes from .env (for example myname.koreacentral.cloudapp.azure.com).
+{$DOMAIN} {
+	# flush at once, so video bytes and uploads are not held back
+	reverse_proxy nginx:80 {
+		flush_interval -1
+	}
+}

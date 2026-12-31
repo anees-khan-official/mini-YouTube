@@ -1,0 +1,28 @@
+# HTTPS on a server with a name (domain):
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+# Caddy takes ports 80 and 443 and gets the certificate by itself; Nginx then stays inside.
+# Needs DOMAIN in .env, and ports 80 and 443 open in the server's firewall.
+
+services:
+  nginx:
+    ports: !reset []        # no longer open to the outside: Caddy talks to it
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      nginx:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data         # the certificate: keep it, there are limits on new ones
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

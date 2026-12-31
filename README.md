@@ -367,6 +367,16 @@ docker compose build backend && docker compose build frontend && docker compose 
 ```
 With 4 GB of memory none of this is needed.
 
+**HTTPS (a real website with a name)**: Caddy gets and renews a certificate by itself. You need a
+name that points at the server: a domain, or on Azure the free DNS name of the public IP address
+(Public IP, Configuration, DNS name label). Ports 80 and 443 must be open.
+```
+echo "DOMAIN=myname.koreacentral.cloudapp.azure.com" >> .env
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+```
+Then open `https://myname.koreacentral.cloudapp.azure.com/`. Use the same two `-f` files for every
+later `docker compose` command (or `export COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml`).
+
 **Everyday commands**
 ```
 docker compose ps                    # state and health of the four services
