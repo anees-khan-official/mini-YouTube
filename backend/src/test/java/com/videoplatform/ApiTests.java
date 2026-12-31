@@ -83,8 +83,16 @@ class ApiTests {
         videos.flush();
         mvc.perform(post(url)).andExpect(jsonPath("$.views").value(1));
         mvc.perform(post(url)).andExpect(jsonPath("$.views").value(2));
+        // the uploader's own account is counted once; its replays are not views
         mvc.perform(post(url).header("Authorization", owner)).andExpect(jsonPath("$.views").value(3));
-        mvc.perform(get("/api/videos/" + id)).andExpect(jsonPath("$.views").value(3));
+        mvc.perform(post(url).header("Authorization", owner)).andExpect(jsonPath("$.views").value(3));
+        mvc.perform(post(url).header("Authorization", owner)).andExpect(jsonPath("$.views").value(3));
+        // everybody else is still counted every time
+        mvc.perform(post(url)).andExpect(jsonPath("$.views").value(4));
+        String other = register("api-views-fan@example.invalid");
+        mvc.perform(post(url).header("Authorization", other)).andExpect(jsonPath("$.views").value(5));
+        mvc.perform(post(url).header("Authorization", other)).andExpect(jsonPath("$.views").value(6));
+        mvc.perform(get("/api/videos/" + id)).andExpect(jsonPath("$.views").value(6));
     }
 
     @Test

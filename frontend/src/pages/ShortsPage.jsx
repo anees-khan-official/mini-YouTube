@@ -19,6 +19,7 @@ export default function ShortsPage() {
   const category = readCategory(params)
   const [active, setActive] = useState(0)
   const [muted, setMuted] = useState(() => getPreferences().muted)
+  const [volume, setVolume] = useState(() => getPreferences().volume)
   const [blocked, setBlocked] = useState(false) // the browser refused sound without a tap
   const [paused, setPaused] = useState(false)
   const scroller = useRef(null)
@@ -30,6 +31,17 @@ export default function ShortsPage() {
     if (current) window.history.replaceState(window.history.state, '', `/shorts/${current.id}${window.location.search}`)
   }, [current])
 
+  // the volume is the viewer's own choice (0 to 1) and is kept for the next short and visit
+  const changeVolume = useCallback((value) => {
+    setVolume(value)
+    setPreference('volume', value)
+    if (value > 0) {
+      setBlocked(false)
+      setMuted(false)
+      setPreference('muted', false)
+    }
+  }, [])
+
   const go = useCallback((step) => {
     const box = scroller.current
     box?.scrollBy({ top: step * box.clientHeight, behavior: 'smooth' })
@@ -40,7 +52,9 @@ export default function ShortsPage() {
     setBlocked(false)
     setMuted(next)
     setPreference('muted', next)
-  }, [muted, blocked])
+    // sound on after the volume was dragged to zero would still be silent
+    if (!next && volume === 0) changeVolume(0.5)
+  }, [muted, blocked, volume, changeVolume])
 
   const onBlocked = useCallback(() => setBlocked(true), [])
 
@@ -88,9 +102,11 @@ export default function ShortsPage() {
             active={index === active}
             near={Math.abs(index - active) <= 1}
             muted={muted || blocked}
+            volume={volume}
             paused={index === active && paused}
             onTogglePlay={() => setPaused((value) => !value)}
             onToggleSound={toggleSound}
+            onVolume={changeVolume}
             onBlocked={onBlocked}
           />
         ))}

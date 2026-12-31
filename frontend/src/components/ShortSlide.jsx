@@ -1,8 +1,9 @@
-import { Bookmark, Flag, MessageCircle, Play, Share2, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
+import { Bookmark, Flag, MessageCircle, Play, Share2, ThumbsUp, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
 import { useAuth } from '../auth/useAuth.js'
+import useClickOutside from '../hooks/useClickOutside.js'
 import useToggle from '../hooks/useToggle.js'
 import useWatchReport from '../hooks/useWatchReport.js'
 import { usePermissions } from '../permissions/usePermissions.js'
@@ -26,8 +27,13 @@ function Action({ label, text, onClick, children, ...rest }) {
 }
 
 /** The buttons beside a short: like, comments, save, share, report and sound. */
-function Actions({ video, muted, onToggleSound }) {
+function Actions({ video, muted, volume, onVolume, onToggleSound }) {
   const { state, busy, switchTo } = useToggle(`/videos/${video.id}/reactions`)
+  const [volumeOpen, setVolumeOpen] = useState(false)
+  const closeVolume = useCallback(() => setVolumeOpen(false), [])
+  const volumeBox = useClickOutside(volumeOpen, closeVolume)
+  const level = muted ? 0 : volume
+  const SoundIcon = level === 0 ? VolumeX : level < 0.5 ? Volume1 : Volume2
   const [copied, setCopied] = useState(false)
   const { user } = useAuth()
   const { gate } = usePermissions()
@@ -74,9 +80,25 @@ function Actions({ video, muted, onToggleSound }) {
       </Action>
       <Action label="Share" text={copied ? 'Copied' : 'Share'} onClick={share}><Share2 className="size-5" /></Action>
       {user?.id !== video.uploaderId && gate('REPORT') !== 'hide' && <Action label="Report" text="Report" onClick={() => open('report', 'REPORT')}><Flag className="size-5" /></Action>}
-      <Action label={muted ? 'Unmute' : 'Mute'} text={muted ? 'Muted' : 'Sound'} onClick={onToggleSound}>
-        {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
-      </Action>
+      {/* the button opens a volume bar: the sound is turned down by hand, not only switched off */}
+      <div ref={volumeBox} className="relative">
+        <Action label="Volume" text={level === 0 ? 'Muted' : `${Math.round(level * 100)}%`} aria-expanded={volumeOpen} onClick={() => setVolumeOpen(!volumeOpen)}>
+          <SoundIcon className="size-5" />
+        </Action>
+        {volumeOpen && (
+          <div className="on-media absolute right-full top-1 z-10 mr-2 flex items-center gap-2 rounded-full border border-white/15 bg-neutral-900/80 py-1 pl-1 pr-3.5 text-white backdrop-blur-xl">
+            <button onClick={onToggleSound} aria-label={level === 0 ? 'Unmute' : 'Mute'} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/15">
+              <SoundIcon className="size-5" />
+            </button>
+            <input
+              type="range" aria-label="Volume" min={0} max={1} step={0.05} value={level}
+              onChange={(event) => onVolume(Number(event.target.value))}
+              style={{ background: `linear-gradient(to right, var(--player) ${level * 100}%, rgb(255 255 255 / .25) ${level * 100}%)` }}
+              className="range w-28 touch-none"
+            />
+          </div>
+        )}
+      </div>
       {dialog === 'comments' && (
         <Modal title="Comments" side onClose={close}>
           <Comments videoId={video.id} onCount={setComments} heading={false} />
@@ -94,7 +116,7 @@ function Actions({ video, muted, onToggleSound }) {
  * One full-screen short. Only the one on screen plays; its neighbours (near) are loaded so that
  * the next swipe starts at once.
  */
-export default function ShortSlide({ video, active, near, muted, paused, onTogglePlay, onToggleSound, onBlocked }) {
+export default function ShortSlide({ video, active, near, muted, volume, paused, onTogglePlay, onToggleSound, onVolume, onBlocked }) {
   const element = useRef(null)
   const bar = useRef(null)
   const { start, progress, jump, report, finish } = useWatchReport()
@@ -162,8 +184,8 @@ export default function ShortSlide({ video, active, near, muted, paused, onToggl
     const media = element.current
     if (!media) return
     media.muted = muted
-    media.volume = getPreferences().volume || 0.5
-  }, [muted, near])
+    media.volume = volume
+  }, [muted, volume, near])
 
   useEffect(() => {
     if (active && !paused) play()
@@ -230,7 +252,7 @@ export default function ShortSlide({ video, active, near, muted, paused, onToggl
         </div>
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25"><div ref={bar} className="h-full w-0 bg-glow" /></div>
       </div>
-      {near && <Actions video={video} muted={muted} onToggleSound={onToggleSound} />}
+      {near && <Actions video={video} muted={muted} volume={volume} onVolume={onVolume} onToggleSound={onToggleSound} />}
     </article>
   )
 }

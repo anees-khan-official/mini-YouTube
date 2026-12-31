@@ -286,7 +286,9 @@ that one video and valid for 6 hours.
 
 ## Views
 Each play-through counts as one view, for guests too. Pausing does not add views; reloading or
-replaying after the end does. The player reports how many seconds were really played
+replaying after the end does. The one exception is the account that uploaded the video: its first
+play is counted and its replays are not (this is recognised while the account's watch history is
+on). The player reports how many seconds were really played
 (`video_views.watched_duration`); skipped parts are not counted.
 
 ## Security

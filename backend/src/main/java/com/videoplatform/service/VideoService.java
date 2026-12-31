@@ -242,7 +242,10 @@ public class VideoService {
         return new UploadStatusResponse(video.getId(), video.getProcessingStatus(), video.getStreamingStatus());
     }
 
-    /** Counts one play. userId is null for guests. */
+    /**
+     * Counts one play. userId is null for guests. Everybody else is counted on every play, but the
+     * account that uploaded the video only once: its own replays are not views.
+     */
     @Transactional
     public ViewCountResponse recordView(Long id, Long userId) {
         Video video = find(id);
@@ -252,7 +255,7 @@ public class VideoService {
             if (!canManage(video, userId)) {
                 throw notFound();
             }
-        } else {
+        } else if (!isRepeatByUploader(video, userId)) {
             view = new VideoView();
             view.setVideo(video);
             // not linked to the account while its history is paused
@@ -265,6 +268,19 @@ public class VideoService {
         return view == null
                 ? new ViewCountResponse(total, null, null)
                 : new ViewCountResponse(total, view.getId(), links.viewKey(view.getId()));
+    }
+
+    /**
+     * True when the uploader plays their own video again after one play was counted. A play is only
+     * linked to the account while its history is on, so that is the only time a repeat can be
+     * recognised; with the history paused every play is counted, as for any other viewer.
+     */
+    private boolean isRepeatByUploader(Video video, Long userId) {
+        if (userId == null || video.getUploadedBy() == null || !userId.equals(video.getUploadedBy().getId())) {
+            return false;
+        }
+        boolean linked = users.findById(userId).map(User::isSaveHistory).orElse(false);
+        return linked && views.existsByVideoIdAndUserId(video.getId(), userId);
     }
 
     /** How many seconds of the video were played during one view. It only ever grows. */
