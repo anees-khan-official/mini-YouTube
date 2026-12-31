@@ -11,7 +11,7 @@ status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 trap 'echo "::error::Rehearsal failed at line $LINENO: $BASH_COMMAND"' ERR
 
 page=$(curl -fsS "$base/")
-[[ $page == *'<title>MiniTube</title>'* ]]; ok "home page"
+[[ $page == *'<title>Vistora</title>'* ]]; ok "home page"
 page=$(curl -fsS "$base/watch/1")
 [[ $page == *'id="root"'* ]]; ok "a link to a video opens the app"
 headers=$(curl -fsSI "$base/sw.js")
