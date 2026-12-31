@@ -1,4 +1,4 @@
-import { Check, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { Check, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import api from '../../api/client.js'
 import EmptyState from '../../components/EmptyState.jsx'
@@ -67,17 +67,29 @@ export function Faq() {
   )
 }
 
+const MAX_ANSWERS = 200
+
 function AssistantForm({ start, reload }) {
-  const [draft, setDraft] = useState({ enabled: start.enabled, instructions: start.instructions })
+  const [draft, setDraft] = useState({ enabled: start.enabled, instructions: start.instructions, answers: start.answers ?? [] })
   const [state, setState] = useState({})
   const change = (patch) => { setDraft({ ...draft, ...patch }); setState({}) }
+  const edit = (index, patch) => change({ answers: draft.answers.map((item, i) => (i === index ? { ...item, ...patch } : item)) })
+  const remove = (index) => change({ answers: draft.answers.filter((_, i) => i !== index) })
+  const add = () => change({ answers: [...draft.answers, { question: '', answer: '' }] })
 
   async function save(event) {
     event.preventDefault()
+    // a half written row would be refused by the server: leave out the empty ones
+    const answers = draft.answers.filter((item) => item.question.trim() || item.answer.trim())
+    if (answers.some((item) => !item.question.trim() || !item.answer.trim())) {
+      setState({ error: new Error('Every question needs an answer, and every answer a question.') })
+      return
+    }
     setState({ busy: true })
     try {
-      await api.put('/admin/assistant', draft)
+      await api.put('/admin/assistant', { ...draft, answers })
       setState({ done: 'Saved. The assistant uses it from the next question.' })
+      setDraft({ ...draft, answers })
       reload()
     } catch (error) {
       setState({ error })
@@ -89,16 +101,46 @@ function AssistantForm({ start, reload }) {
       <section className="card p-4">
         <Toggle label="AI Assistant" hint="Off: the chat button stays, but the assistant says it is switched off." checked={draft.enabled} onChange={(enabled) => change({ enabled })} />
         <p className="mt-2 text-xs text-muted">
-          {start.aiConnected ? 'An AI service is connected: it answers any question.' : 'No AI service is connected yet, so the assistant answers from its built-in help topics. Add the key to the .env file of the server to connect one.'}
+          {start.aiConnected ? 'An AI service is connected: it answers any question that is not in your list below.' : 'No AI service is used: the assistant answers the questions you write below, and then the built-in help topics.'}
         </p>
       </section>
+
       <section className="card p-4">
-        <label className="field">
-          Extra instructions
-          <textarea className="input min-h-36" maxLength={3000} value={draft.instructions} onChange={(event) => change({ instructions: event.target.value })} placeholder="For example: Always answer in short sentences. Our support hours are 9 to 5." />
-        </label>
-        <p className="mt-1.5 text-xs text-muted">Added to the rules the assistant already follows. {draft.instructions.length}/3000</p>
+        <h2 className="text-sm font-semibold">Questions and answers <span className="font-normal text-muted">· {draft.answers.length}/{MAX_ANSWERS}</span></h2>
+        <p className="mt-1 text-xs text-muted">
+          When someone asks this question the assistant gives this answer. Different words, Roman Urdu and small spelling mistakes are understood, so write each question once, plainly.
+        </p>
+        {draft.answers.length === 0 && <p className="mt-3 text-sm text-muted">No questions yet. Press Add question.</p>}
+        <ul className="mt-3 flex flex-col gap-3">
+          {draft.answers.map((item, index) => (
+            <li key={index} className="rounded-xl border border-line p-3">
+              <div className="flex items-start gap-2">
+                <label className="field min-w-0 flex-1">
+                  Question
+                  <input className="input" maxLength={200} value={item.question} onChange={(event) => edit(index, { question: event.target.value })} placeholder="For example: What is Java?" />
+                </label>
+                <button type="button" onClick={() => remove(index)} aria-label={`Remove question ${index + 1}`} title="Remove" className="mt-6 grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface2 hover:text-red-500"><Trash2 className="size-4" /></button>
+              </div>
+              <label className="field mt-2">
+                Answer
+                <textarea className="input min-h-20" maxLength={2000} value={item.answer} onChange={(event) => edit(index, { answer: event.target.value })} placeholder="What the assistant says" />
+              </label>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="btn btn-ghost mt-3" disabled={draft.answers.length >= MAX_ANSWERS} onClick={add}><Plus className="size-4" />Add question</button>
       </section>
+
+      {start.aiConnected && (
+        <section className="card p-4">
+          <label className="field">
+            Extra instructions
+            <textarea className="input min-h-36" maxLength={3000} value={draft.instructions} onChange={(event) => change({ instructions: event.target.value })} placeholder="For example: Always answer in short sentences. Our support hours are 9 to 5." />
+          </label>
+          <p className="mt-1.5 text-xs text-muted">Only used by the AI service. {draft.instructions.length}/3000</p>
+        </section>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn btn-primary" disabled={state.busy}><Save className="size-4" />{state.busy ? 'Saving…' : 'Save changes'}</button>
         {state.done && <p role="status" className="text-sm font-semibold text-emerald-500">{state.done}</p>}
@@ -112,7 +154,7 @@ export function AssistantAdmin() {
   const { data, error, loading, reload } = useApi('/admin/assistant')
   return (
     <>
-      <Head title="AI Assistant Management" hint="Switch the assistant on or off and tell it how to answer." />
+      <Head title="AI Assistant Management" hint="Switch the assistant on or off and write the questions it answers." />
       {loading && <Loading />}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {data && <AssistantForm start={data} reload={reload} />}

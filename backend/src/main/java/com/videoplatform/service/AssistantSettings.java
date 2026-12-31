@@ -1,8 +1,10 @@
 package com.videoplatform.service;
 
+import com.videoplatform.dto.AdminRequests.Answer;
 import com.videoplatform.dto.AdminRequests.AssistantConfig;
 import com.videoplatform.entity.SiteSetting;
 import com.videoplatform.repository.SiteSettingRepository;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -16,7 +18,7 @@ public class AssistantSettings {
 
     private static final Logger log = LoggerFactory.getLogger(AssistantSettings.class);
     private static final String NAME = "assistant";
-    private static final AssistantConfig DEFAULT = new AssistantConfig(true, "");
+    private static final AssistantConfig DEFAULT = new AssistantConfig(true, "", List.of());
 
     private final SiteSettingRepository settings;
     private final Admins admins;
@@ -51,7 +53,10 @@ public class AssistantSettings {
     @Transactional
     public AssistantConfig save(AssistantConfig config, Long adminId) {
         admins.require(adminId, Permissions.Action.SITE);
-        AssistantConfig clean = new AssistantConfig(config.enabled(), config.instructions() == null ? "" : config.instructions().strip());
+        List<Answer> answers = config.answersOrEmpty().stream()
+                .map(answer -> new Answer(answer.question().strip(), answer.answer().strip())).toList();
+        AssistantConfig clean = new AssistantConfig(config.enabled(),
+                config.instructions() == null ? "" : config.instructions().strip(), answers);
         String text = json.writeValueAsString(clean);
         settings.findById(NAME).ifPresentOrElse(setting -> setting.setContent(text),
                 () -> settings.save(new SiteSetting(NAME, text)));

@@ -236,8 +236,11 @@ refused. When guests are allowed more than watching, a visitor gets a temporary 
 its own (deleted after 30 days without use).
 
 ## AI assistant
-`POST /api/assistant` answers from built-in help texts (English and Roman Urdu), so it works with
-no setup and nothing leaves the server. It can also use Claude (`claude-opus-5-6`):
+`POST /api/assistant` needs no AI. It answers, in this order: (1) the questions and answers the admin
+writes under **Admin > AI Assistant** (up to 200; different wording, Roman Urdu and small spelling
+mistakes are understood, see `AnswerMatcher`), (2) the built-in help texts (English and Roman Urdu).
+Nothing leaves the server. It can optionally use Claude (`claude-opus-5-6`) for questions that are in
+neither list:
 
 ```
 ant auth login    # then set ASSISTANT_USE_SIGN_IN=true in .env

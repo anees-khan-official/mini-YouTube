@@ -3,7 +3,7 @@
 Tested on 23 and 24 December 2026, Windows 11, Java 25, PostgreSQL 17, FFmpeg 9.1, Microsoft Edge. The admin panel, permissions and guest accounts were added and tested on 30 December 2026. Docker was tried on 31 December 2026 on Ubuntu (virtual machine).
 
 ## Automated tests
-`cd backend`, then `.\mvnw test`: **70 tests, 0 failures**.
+`cd backend`, then `.\mvnw test`: **75 tests, 0 failures**.
 
 | Class | Tests | Covers |
 |---|---|---|

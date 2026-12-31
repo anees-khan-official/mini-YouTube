@@ -197,11 +197,11 @@ public class AdminController {
     public Map<String, Object> assistant(@AuthenticationPrincipal Jwt jwt) {
         var config = assistant.getForAdmin(id(jwt));
         return Map.of("enabled", config.enabled(), "instructions", config.instructions() == null ? "" : config.instructions(),
-                "aiConnected", assistantService.usesAi(true));
+                "answers", config.answersOrEmpty(), "aiConnected", assistantService.usesAi(true));
     }
 
     @PutMapping("/assistant")
-    @Operation(summary = "Switch the assistant on or off and set its extra instructions")
+    @Operation(summary = "Switch the assistant on or off, and set its questions with answers and its extra instructions")
     public AssistantConfig saveAssistant(@Valid @RequestBody AssistantConfig body, @AuthenticationPrincipal Jwt jwt) {
         return assistant.save(body, id(jwt));
     }

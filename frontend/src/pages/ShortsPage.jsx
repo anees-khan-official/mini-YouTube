@@ -19,7 +19,8 @@ export default function ShortsPage() {
   const category = readCategory(params)
   const [active, setActive] = useState(0)
   const [muted, setMuted] = useState(() => getPreferences().muted)
-  const [volume, setVolume] = useState(() => getPreferences().volume)
+  // Shorts have their own volume, which starts at the full volume of the computer
+  const [volume, setVolume] = useState(() => getPreferences().shortsVolume)
   const [blocked, setBlocked] = useState(false) // the browser refused sound without a tap
   const [paused, setPaused] = useState(false)
   const scroller = useRef(null)
@@ -34,7 +35,7 @@ export default function ShortsPage() {
   // the volume is the viewer's own choice (0 to 1) and is kept for the next short and visit
   const changeVolume = useCallback((value) => {
     setVolume(value)
-    setPreference('volume', value)
+    setPreference('shortsVolume', value)
     if (value > 0) {
       setBlocked(false)
       setMuted(false)

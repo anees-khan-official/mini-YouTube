@@ -135,8 +135,21 @@ class AdminPanelTests {
                 .header("Authorization", admin)).andExpect(status().isOk());
         mvc.perform(json(post("/api/assistant"), "{\"messages\":[{\"role\":\"USER\",\"text\":\"hi\"}]}"))
                 .andExpect(jsonPath("$.reply").value(org.hamcrest.Matchers.containsString("switched off")));
+        // the questions the owner wrote are answered, for anyone and without an AI
+        mvc.perform(json(put("/api/admin/assistant"),
+                "{\"enabled\":true,\"instructions\":\"\",\"answers\":[{\"question\":\"What is Java?\",\"answer\":\"A programming language.\"}]}")
+                .header("Authorization", admin)).andExpect(status().isOk());
+        mvc.perform(json(post("/api/assistant"), "{\"messages\":[{\"role\":\"USER\",\"text\":\"java kya hai\"}]}"))
+                .andExpect(jsonPath("$.reply").value("A programming language.")).andExpect(jsonPath("$.ai").value(false));
+        mvc.perform(get("/api/admin/assistant").header("Authorization", admin)).andExpect(jsonPath("$.answers.length()").value(1));
+        mvc.perform(json(put("/api/admin/assistant"), "{\"enabled\":true,\"instructions\":\"\",\"answers\":[{\"question\":\"\",\"answer\":\"x\"}]}")
+                .header("Authorization", admin)).andExpect(status().isBadRequest());
+
+        // saved without them, the built-in help answers again
         mvc.perform(json(put("/api/admin/assistant"), "{\"enabled\":true,\"instructions\":\"\"}")
                 .header("Authorization", admin)).andExpect(status().isOk());
+        mvc.perform(json(post("/api/assistant"), "{\"messages\":[{\"role\":\"USER\",\"text\":\"java kya hai\"}]}"))
+                .andExpect(jsonPath("$.reply").value(org.hamcrest.Matchers.startsWith("Is ka jawab mere paas nahi")));
         mvc.perform(get("/api/admin/assistant").header("Authorization", admin)).andExpect(jsonPath("$.enabled").value(true));
     }
 

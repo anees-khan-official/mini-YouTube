@@ -1,10 +1,12 @@
 package com.videoplatform.dto;
 
 import com.videoplatform.entity.Role;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 
 /** The bodies of the admin panel's changes. */
 public final class AdminRequests {
@@ -31,6 +33,16 @@ public final class AdminRequests {
             @NotBlank @Size(max = 500) String message) {
     }
 
-    public record AssistantConfig(boolean enabled, @Size(max = 3000) String instructions) {
+    /** A question the owner wrote for the assistant, with the answer it gives. */
+    public record Answer(@NotBlank @Size(max = 200) String question, @NotBlank @Size(max = 2000) String answer) {
+    }
+
+    /** answers may be missing in what was saved before they existed. */
+    public record AssistantConfig(boolean enabled, @Size(max = 3000) String instructions,
+            @Size(max = 200) List<@Valid Answer> answers) {
+
+        public List<Answer> answersOrEmpty() {
+            return answers == null ? List.of() : answers;
+        }
     }
 }

@@ -77,6 +77,13 @@ public class AssistantService {
         if (!enabled()) {
             return new AssistantResponse("The assistant is switched off right now. Please try again later or use Send Feedback.", false);
         }
+        // the questions the owner wrote come first: their answers are what the owner wants said
+        if (settings != null) {
+            var written = AnswerMatcher.find(question.text(), settings.get().answersOrEmpty());
+            if (written.isPresent()) {
+                return new AssistantResponse(written.get(), false);
+            }
+        }
         if (usesAi(signedIn)) {
             try {
                 String reply = askClaude(messages);
