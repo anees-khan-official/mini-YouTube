@@ -8,8 +8,8 @@ in the background, and it plays with adaptive quality while it is still download
 **Stack:** React 19 (Vite, Tailwind CSS, hls.js), Java 25 / Spring Boot 4, PostgreSQL 17,
 Flyway, FFmpeg.
 
-**Status:** the website (frontend and backend) is complete. Docker Compose and Nginx are not
-added yet; see [Notes for Docker and Nginx](#notes-for-docker-and-nginx).
+**Status:** the website (frontend and backend) is complete, and it runs with Docker Compose
+(frontend, backend, PostgreSQL and Nginx): see [Docker](#docker).
 
 ![Home page](docs/screenshots/home-dark.png)
 
@@ -18,9 +18,10 @@ added yet; see [Notes for Docker and Nginx](#notes-for-docker-and-nginx).
 |---|---|
 | `backend/` | Spring Boot REST API (controller, service, repository, entity, dto, security) |
 | `frontend/` | React application |
-| `nginx/` | Reverse proxy config (to be added) |
+| `nginx/` | Nginx reverse proxy config (`nginx.conf`) |
 | `storage/` | Original videos, thumbnails, HLS output (not committed) |
 | `docs/` | [Testing report](docs/TESTING.md), API description, screenshots, demo recording |
+| `docker-compose.yml` | Starts the whole application: database, backend, frontend and Nginx |
 | `deploy/` | Server setup and deployment scripts |
 | `.github/workflows/` | CI/CD: tests on every push, deployment from `main` |
 
@@ -302,13 +303,70 @@ changes. Results and browser tests are in [docs/TESTING.md](docs/TESTING.md).
 | "Too many requests" while testing | Wait, or set `RATE_LIMIT_ENABLED=false` |
 | "Not enough disk space" | Free space, or lower `MIN_FREE_SPACE` |
 
-## Notes for Docker and Nginx
-- Backend settings come from the variables above; `DB_HOST` is the database service name. Do not
-  pass the Windows `FFMPEG_PATH` / `FFPROBE_PATH`; install FFmpeg in the backend image.
-- Put `STORAGE_ROOT` and the PostgreSQL data on volumes. Health check: `/actuator/health`.
-- Nginx: send `/api/` to the backend, serve the built files as they are and every other path as
-  `index.html`, and set `client_max_body_size 2G`.
-- For **Install app**, use https, and send `sw.js` with `Cache-Control: no-cache`.
-- So limits see each visitor's address and not Nginx's, set
-  `proxy_set_header X-Forwarded-For $remote_addr;` in Nginx and
-  `SERVER_FORWARD_HEADERS_STRATEGY=native` on the backend.
+## Docker
+One command starts everything: Nginx (port 80), the React files, the Spring Boot backend with
+FFmpeg inside, and PostgreSQL. Only Nginx is open to the outside.
+
+| Service | Image | Job |
+|---|---|---|
+| `nginx` | `nginx:1.27-alpine` | Reverse proxy: `/api/` to the backend, everything else to the frontend; `client_max_body_size 2g`, video bytes not buffered |
+| `frontend` | `frontend/Dockerfile` | Builds the React app and serves the files |
+| `backend` | `backend/Dockerfile` | Spring Boot API, upload coordination, FFmpeg processing |
+| `db` | `postgres:17` | The database, on the volume `pgdata` |
+
+Videos, thumbnails and HLS output live on the volume `media` (`/app/storage` in the backend), so
+recreating a container deletes nothing.
+
+**On a new Ubuntu server**
+```
+# 1. Docker (once)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER        # then log out and in again
+
+# 2. The project
+git clone https://github.com/anees-khan-official/mini-YouTube.git
+cd mini-YouTube
+
+# 3. Settings: copy the example and set DB_PASSWORD and JWT_SECRET (openssl rand -hex 32)
+cp .env.example .env
+nano .env
+
+# 4. Build and start
+docker compose up -d --build
+```
+Open `http://<server address>/`. The first build takes a few minutes.
+
+**Everyday commands**
+```
+docker compose ps                    # state and health of the four services
+docker compose logs -f backend       # the backend log (use db, nginx, frontend for the others)
+docker compose restart backend       # restart one service
+docker compose stop                  # stop, keep everything
+docker compose up -d                 # start again
+docker compose up -d --build         # after pulling new code
+docker compose down                  # remove the containers; the volumes (data, videos) stay
+```
+Never use `docker compose down -v` unless you want to delete the database and all videos.
+
+**Migrations:** Flyway runs by itself when the backend starts (`docker compose logs backend`).
+
+**Backup and restore** (database and videos separately)
+```
+docker compose exec -T db pg_dump -U postgres -Fc video_streaming_db > video_db.backup
+docker compose exec -T db pg_restore -U postgres -d video_streaming_db --clean < video_db.backup
+
+docker run --rm -v mini-youtube_media:/data -v "$PWD":/backup alpine tar czf /backup/media.tar.gz -C /data .
+docker run --rm -v mini-youtube_media:/data -v "$PWD":/backup alpine tar xzf /backup/media.tar.gz -C /data
+```
+The volume is named after the folder: `docker volume ls` shows its exact name.
+
+**Restart test** (the assignment's last step): upload a video, run `docker compose down`, then
+`docker compose up -d`. The video and its database record are still there.
+
+**Notes**
+- Health checks: backend `/actuator/health` (also at `http://<server>/actuator/health`), database
+  `pg_isready`, Nginx and frontend by request. Every service restarts itself (`unless-stopped`).
+- For https and **Install app**, put a certificate in front (for example Caddy or certbot); `sw.js`
+  is already sent with `Cache-Control: no-cache`.
+- The older way (`deploy/` scripts, no Docker) and this one are two ways to run the same site:
+  use one of them on a server, not both, as both want port 80.
