@@ -26,7 +26,7 @@ log lines show why.
 
 | Where you push | What GitHub Actions does |
 |---|---|
-| Another branch, or a pull request | Backend tests, frontend lint and build, deployment rehearsal |
+| Another branch, or a pull request | One job: backend tests, then frontend lint and build |
 | `main` | The same, and if all of it passes, sends the new version to the live server |
 
 If a test fails, nothing is sent: the live site stays as it was. If the new version does not

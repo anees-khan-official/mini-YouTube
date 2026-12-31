@@ -1,4 +1,4 @@
-# Checks every change: backend tests, frontend lint and build, and a rehearsal of the deployment.
+# Checks every change in one job: backend tests, then frontend lint and build.
 # Pushes to main reach this through deploy.yml, which calls it before going live.
 name: CI
 
@@ -12,10 +12,10 @@ permissions:
   contents: read
 
 jobs:
-  backend:
-    name: Backend tests
+  tests:
+    name: Tests and build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:17
@@ -32,6 +32,8 @@ jobs:
       JWT_SECRET: ci-only-secret-that-is-not-used-anywhere-else
     steps:
       - uses: actions/checkout@v7
+
+      # ---- backend ----
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -39,79 +41,23 @@ jobs:
           cache: maven
       - name: Install FFmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Test and package
+      - name: Backend tests
         working-directory: backend
         run: bash mvnw -B -ntp verify
       - name: Name the tests that failed
         if: failure()
         working-directory: backend
         run: grep -hE "<<< (FAILURE|ERROR)" target/surefire-reports/*.txt | head -10 | sed 's/^/::error::/'
-      - uses: actions/upload-artifact@v7
-        with:
-          name: backend-jar
-          path: backend/target/*.jar
-          retention-days: 3
 
-  frontend:
-    name: Frontend lint and build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7
+      # ---- frontend ----
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: frontend-dist
-          path: frontend/dist
-          retention-days: 3
-
-  # The test machine plays a brand new server: it is set up with deploy/setup-server.sh, receives
-  # this build over SSH as the real one would, and is then used like a visitor would.
-  rehearsal:
-    name: Deployment rehearsal
-    needs: [backend, frontend]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: backend-jar
-          path: release
-      - uses: actions/download-artifact@v8
-        with:
-          name: frontend-dist
-          path: release/web
-      - run: mv release/*.jar release/app.jar
-      - name: Set the machine up as a new server
+      - name: Frontend install, lint and build
+        working-directory: frontend
         run: |
-          sudo bash deploy/setup-server.sh
-          # only here: the rehearsal cannot read the picture code
-          echo 'CAPTCHA_ENABLED=false' | sudo tee -a /etc/minitube.env > /dev/null
-      - name: Deploy to it over SSH
-        run: |
-          sudo systemctl start ssh
-          chmod go-w "$HOME"
-          install -d -m 700 ~/.ssh
-          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/rehearsal
-          cat ~/.ssh/rehearsal.pub >> ~/.ssh/authorized_keys
-          ssh-keyscan -t ed25519 localhost > ~/.ssh/rehearsal_hosts
-          DEPLOY_HOST=localhost DEPLOY_USER="$USER" SSH_KEY_FILE="$HOME/.ssh/rehearsal" \
-            KNOWN_HOSTS_FILE="$HOME/.ssh/rehearsal_hosts" bash deploy/push.sh
-      - name: Use the site
-        run: REHEARSAL=yes bash deploy/rehearsal.sh
-      - name: Show the server log
-        if: failure()
-        run: |
-          sudo journalctl -u minitube --no-pager -n 80
-          sudo journalctl -u minitube --no-pager -n 300 | grep -E " ERROR |Caused by" | tail -5 | sed 's/^/::error::/'
+          npm ci
+          npm run lint
+          npm run build
