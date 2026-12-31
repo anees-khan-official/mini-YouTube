@@ -18,10 +18,16 @@ import SubscribeButton from './SubscribeButton.jsx'
 import Verified from './Verified.jsx'
 
 /**
- * Phones and tablets: the loudness is the device's own (its volume buttons), so the short plays at
- * the full volume of the page and the sound button only switches the sound on and off.
+ * Whether the browser lets a page set the loudness of a video. Computers and Android do; an iPhone
+ * keeps it at the full volume and leaves the loudness to its volume buttons, so there the sound
+ * button can only switch the sound on and off.
  */
-const handheld = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+const volumeSettable = (() => {
+  if (typeof document === 'undefined') return true
+  const probe = document.createElement('video')
+  probe.volume = 0.5
+  return probe.volume === 0.5
+})()
 
 function Action({ label, text, onClick, children, ...rest }) {
   return (
@@ -86,12 +92,12 @@ function Actions({ video, muted, volume, onVolume, onToggleSound }) {
       </Action>
       <Action label="Share" text={copied ? 'Copied' : 'Share'} onClick={share}><Share2 className="size-5" /></Action>
       {user?.id !== video.uploaderId && gate('REPORT') !== 'hide' && <Action label="Report" text="Report" onClick={() => open('report', 'REPORT')}><Flag className="size-5" /></Action>}
-      {handheld ? (
+      {!volumeSettable ? (
         <Action label={muted ? 'Unmute' : 'Mute'} text={muted ? 'Muted' : 'Sound'} onClick={onToggleSound}>
           {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </Action>
       ) : (
-      /* on a computer the button opens a volume bar: the sound is set by hand, not only switched off */
+      /* the button opens a volume bar: the sound is set by hand, not only switched off */
       <div ref={volumeBox} className="relative">
         <Action label="Volume" text={level === 0 ? 'Muted' : `${Math.round(level * 100)}%`} aria-expanded={volumeOpen} onClick={() => setVolumeOpen(!volumeOpen)}>
           <SoundIcon className="size-5" />
@@ -196,7 +202,7 @@ export default function ShortSlide({ video, active, near, muted, volume, paused,
     const media = element.current
     if (!media) return
     media.muted = muted
-    media.volume = handheld ? 1 : volume
+    media.volume = volumeSettable ? volume : 1
   }, [muted, volume, near])
 
   useEffect(() => {
