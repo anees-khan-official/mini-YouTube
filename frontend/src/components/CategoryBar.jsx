@@ -2,11 +2,12 @@ import { ChevronDown, Grip } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import useClickOutside from '../hooks/useClickOutside.js'
-import { CATEGORIES, MAIN_CATEGORIES, readCategory } from '../utils/categories.js'
+import { MAIN_CATEGORIES, readCategory, useCategories } from '../utils/categories.js'
 
 /** The category chips. Phones scroll through all of them; wider screens show a few and "More". */
 export default function CategoryBar({ className = '' }) {
   const [params, setParams] = useSearchParams()
+  const CATEGORIES = useCategories()
   const selected = readCategory(params)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])

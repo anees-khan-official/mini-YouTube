@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 
 /** Adds the "Authorize" button to Swagger UI. */
 @Configuration
-@OpenAPIDefinition(info = @Info(title = "MiniTube API", version = "1.0"))
+@OpenAPIDefinition(info = @Info(title = "Vistora API", version = "1.0"))
 @SecurityScheme(name = "bearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class OpenApiConfig {
 }

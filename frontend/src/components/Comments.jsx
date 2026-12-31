@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, useLocation } from 'react-router-dom'
 import api from '../api/client.js'
 import { useAuth } from '../auth/useAuth.js'
+import { usePermissions } from '../permissions/usePermissions.js'
 import { useRefresh } from '../refresh/useRefresh.js'
 import { stickerCode, stickerOf } from '../utils/emoji.js'
 import { formatAge, formatCount } from '../utils/format.js'
@@ -191,6 +192,8 @@ function Replies({ commentId, mine, removed, onDelete }) {
 /** One comment with its replies. */
 function Thread({ comment, onSend, onDelete, onCounted }) {
   const { user } = useAuth()
+  const { gate } = usePermissions()
+  const writing = user ? gate('COMMENT') : 'login' // allow, login (sign in first) or hide (switched off)
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const [replying, setReplying] = useState(false)
@@ -220,9 +223,9 @@ function Thread({ comment, onSend, onDelete, onCounted }) {
 
   return (
     <div>
-      <Comment comment={comment} onReply={user ? () => setReplying(true) : undefined} onDelete={removeAll} />
+      <Comment comment={comment} onReply={writing === 'allow' ? () => setReplying(true) : undefined} onDelete={removeAll} />
       <div className="ml-12 flex flex-col gap-3">
-        {!user && <Link to="/login" state={{ from: location.pathname }} className="text-xs font-semibold text-muted">Login to reply</Link>}
+        {writing === 'login' && <Link to="/login" state={{ from: location.pathname }} className="text-xs font-semibold text-muted">Login to reply</Link>}
         {replying && <Composer label={`Reply to ${comment.authorName}`} onSend={reply} onCancel={() => setReplying(false)} />}
         {count > 0 && (
           <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 self-start rounded-full py-1 text-xs font-bold text-glow">
@@ -239,6 +242,8 @@ function Thread({ comment, onSend, onDelete, onCounted }) {
 /** The comments of a video. onCount is told how many there are, replies included. */
 export default function Comments({ videoId, onCount, heading = true }) {
   const { user } = useAuth()
+  const { gate } = usePermissions()
+  const writing = user ? gate('COMMENT') : 'login' // allow, login (sign in first) or hide (switched off)
   const location = useLocation()
   const { items, total, setState, error, loading, more, loadMore } = usePages(`/videos/${videoId}/comments`)
   const [problem, setProblem] = useState(null)
@@ -275,14 +280,14 @@ export default function Comments({ videoId, onCount, heading = true }) {
   return (
     <section aria-label="Comments" className="flex flex-col gap-4">
       {heading && <h2 className="font-bold">{total == null ? 'Comments' : formatCount(total, 'Comment')}</h2>}
-      {user
-        ? <Composer label="Add a comment" onSend={(text) => send(text)} />
-        : <p className="text-sm text-muted"><Link to="/login" state={{ from: location.pathname }} className="font-semibold text-glow">Login</Link> to write a comment.</p>}
+      {writing === 'allow' && <Composer label="Add a comment" onSend={(text) => send(text)} />}
+      {writing === 'login' && <p className="text-sm text-muted"><Link to="/login" state={{ from: location.pathname }} className="font-semibold text-glow">Login</Link> to write a comment.</p>}
+      {writing === 'hide' && <p className="text-sm text-muted">Writing comments is switched off right now.</p>}
       {problem && <ErrorMessage error={problem} />}
       {items.map((comment) => <Thread key={comment.id} comment={comment} onSend={send} onDelete={remove} onCounted={count} />)}
       {loading && <Loading />}
       {error && <ErrorMessage error={error} onRetry={loadMore} />}
-      {!loading && !error && items.length === 0 && <p className="text-sm text-muted">No comments yet. Write the first one.</p>}
+      {!loading && !error && items.length === 0 && <p className="text-sm text-muted">{writing === 'hide' ? 'No comments yet.' : 'No comments yet. Write the first one.'}</p>}
       {!loading && more && <button onClick={loadMore} className="btn btn-ghost btn-sm self-center">Show more comments</button>}
     </section>
   )

@@ -24,9 +24,11 @@ public class PlaylistService {
             where pv.playlist_id = p.id and v.streaming_status = 'AVAILABLE'""";
 
     private final JdbcClient jdbc;
+    private final Permissions permissions;
     private final VideoService videos;
 
-    PlaylistService(JdbcClient jdbc, VideoService videos) {
+    PlaylistService(JdbcClient jdbc, VideoService videos, Permissions permissions) {
+        this.permissions = permissions;
         this.jdbc = jdbc;
         this.videos = videos;
     }
@@ -54,6 +56,7 @@ public class PlaylistService {
 
     @Transactional
     public PlaylistSummary create(Long userId, PlaylistRequest request) {
+        permissions.require(userId, Permissions.Action.PLAYLIST);
         long owned = jdbc.sql("select count(*) from playlists where user_id = :user")
                 .param("user", userId).query(Long.class).single();
         if (owned >= MAX_PLAYLISTS) {
@@ -110,6 +113,7 @@ public class PlaylistService {
 
     @Transactional
     public void add(Long id, Long videoId, Long userId) {
+        permissions.require(userId, Permissions.Action.PLAYLIST);
         owned(id, userId);
         videos.visible(videoId, userId);
         jdbc.sql("insert into playlist_videos (playlist_id, video_id) values (:id, :video) on conflict do nothing")

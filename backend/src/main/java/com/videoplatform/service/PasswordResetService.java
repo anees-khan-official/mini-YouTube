@@ -129,7 +129,7 @@ public class PasswordResetService {
                 .param("created", OffsetDateTime.now())
                 .update();
         if (mailer.isConfigured()) {
-            mailer.send(user.getEmail(), "Your MiniTube password code",
+            mailer.send(user.getEmail(), "Your Vistora password code",
                     "Hello " + user.getName() + ",\n\nYour code to set a new password is: " + code
                             + "\n\nIt works for 15 minutes. If you did not ask for it, ignore this email: "
                             + "your password has not changed.\n");

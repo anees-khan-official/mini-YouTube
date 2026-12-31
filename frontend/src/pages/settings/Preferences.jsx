@@ -64,7 +64,7 @@ export function Appearance() {
   return (
     <Card title="Theme" hint="Remembered in this browser.">
       <div className="flex flex-wrap gap-2.5" role="group" aria-label="Theme">
-        {[['dark', 'Dark', Moon], ['light', 'Light', Sun], ['system', 'Same as device', Monitor]].map(([value, label, Icon]) => (
+        {[['dark', 'Black theme', Moon], ['light', 'White theme', Sun], ['system', 'Same as device', Monitor]].map(([value, label, Icon]) => (
           <button key={value} onClick={() => setTheme(value)} aria-pressed={choice === value} className={`chip ${choice === value ? 'chip-on' : ''}`}>
             <Icon className="size-4" />{label}
           </button>

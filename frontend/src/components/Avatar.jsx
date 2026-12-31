@@ -2,12 +2,12 @@ import { useState } from 'react'
 
 const sizes = { xs: 'size-6 text-[10px]', sm: 'size-9 text-xs', md: 'size-12 text-sm', lg: 'size-20 text-2xl' }
 const colors = [
-  'from-violet-600 to-fuchsia-600',
-  'from-blue-600 to-indigo-700',
+  'from-red-600 to-rose-700',
+  'from-orange-500 to-red-600',
   'from-sky-500 to-blue-700',
   'from-emerald-500 to-teal-700',
   'from-amber-500 to-pink-600',
-  'from-rose-500 to-purple-700',
+  'from-neutral-600 to-neutral-800',
 ]
 
 /** The profile photo, or the initials when there is none. */

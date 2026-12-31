@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import EmptyState from '../components/EmptyState.jsx'
+import { useSite } from '../site/useSite.js'
 import { useAuth } from '../auth/useAuth.js'
 import Captcha from '../components/Captcha.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
@@ -10,13 +12,15 @@ const link = 'font-semibold text-glow'
 /** Used for both login and registration. */
 export default function AuthForm({ mode }) {
   const isRegister = mode === 'register'
-  const { user, login, register } = useAuth()
+  const { user, member, login, register } = useAuth()
+  const { site } = useSite()
   const location = useLocation()
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState(0)
 
-  if (user) return <Navigate to={location.state?.from ?? '/'} replace />
+  // an admin who logs in lands on the admin panel, unless they came here from another page
+  if (member) return <Navigate to={location.state?.from ?? (user.role === 'ADMIN' ? '/admin' : '/')} replace />
 
   async function submit(event) {
     event.preventDefault()
@@ -29,6 +33,10 @@ export default function AuthForm({ mode }) {
       setBusy(false)
       setCode((v) => v + 1) // each code works only once
     }
+  }
+
+  if (isRegister && !site.registrationOpen) {
+    return <EmptyState title="New accounts are closed"><Link to="/login" className="text-glow">Sign in</Link> if you already have an account.</EmptyState>
   }
 
   return (

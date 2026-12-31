@@ -17,7 +17,7 @@ import Verified from '../components/Verified.jsx'
 import VideoPlayer from '../components/VideoPlayer.jsx'
 import useApi from '../hooks/useApi.js'
 import useResume from '../hooks/useResume.js'
-import { categoryLabel } from '../utils/categories.js'
+import { useCategoryLabel } from '../utils/categories.js'
 import { formatAge, formatCount, formatDate, formatViews, statusLabels } from '../utils/format.js'
 import { setPreference, usePreferences } from '../utils/preferences.js'
 
@@ -97,6 +97,7 @@ function Related({ list, others }) {
 }
 
 export default function Watch() {
+  const categoryLabel = useCategoryLabel()
   const { id } = useParams()
   const [search] = useSearchParams()
   const listId = search.get('list')

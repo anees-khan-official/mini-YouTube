@@ -16,9 +16,9 @@ const TABS = [
 ]
 
 export default function Settings() {
-  const { user, loading } = useAuth()
+  const { member, loading } = useAuth()
   const [params, setParams] = useSearchParams()
-  const tabs = TABS.filter((tab) => user || !tab.needsLogin)
+  const tabs = TABS.filter((tab) => member || !tab.needsLogin)
   const tab = tabs.find((item) => item.id === params.get('tab')) ?? tabs[0]
   const Content = tab.content
 
@@ -40,7 +40,7 @@ export default function Settings() {
           ))}
         </nav>
         <div className="min-w-0 flex-1">
-          {!user && (
+          {!member && (
             <div className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
               <p className="text-sm text-muted">Sign in to change your channel, password and privacy.</p>
               <Link to="/login" state={{ from: '/settings' }} className="btn btn-primary">Login</Link>

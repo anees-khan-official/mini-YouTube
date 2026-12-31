@@ -1,9 +1,14 @@
-import { ArrowLeft, House, Menu, Plus, Search, UserRound, X, Zap } from 'lucide-react'
+import { ArrowLeft, House, Lock, Menu, Plus, Search, ShieldCheck, UserRound, X, Zap } from 'lucide-react'
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
+import useApi from '../hooks/useApi.js'
+import { usePermissions } from '../permissions/usePermissions.js'
+import EmptyState from './EmptyState.jsx'
 import AccountMenu from './AccountMenu.jsx'
 import Assistant from './Assistant.jsx'
+import AdminNav from './AdminNav.jsx'
+import AnnouncementBanner from './AnnouncementBanner.jsx'
 import Avatar from './Avatar.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { CreateIcon, TvIcon } from './icons.jsx'
@@ -30,6 +35,7 @@ function SearchForm({ query, onSubmit, className = '', autoFocus = false }) {
 /** Phones and tablets: Home, Shorts, a round upload button, Subscriptions and You. */
 function BottomBar() {
   const { user } = useAuth()
+  const { gate } = usePermissions()
   const item = ({ isActive }) => `relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${isActive ? 'text-glow after:absolute after:bottom-0 after:h-[3px] after:w-10 after:rounded-full after:bg-glow' : 'text-fg'}`
 
   return (
@@ -38,9 +44,11 @@ function BottomBar() {
         {({ isActive }) => <><House className={`size-6 ${isActive ? 'fill-current' : ''}`} />Home</>}
       </NavLink>
       <NavLink to="/shorts" className={item}><Zap className="size-6" />Shorts</NavLink>
-      <span className="flex flex-1 justify-center">
-        <Link to="/upload" aria-label="Upload" className="grid size-14 place-items-center rounded-full bg-linear-to-br from-[#9b2bff] to-accent2 text-white shadow-[0_0_20px_rgb(139_43_255/0.65)] light:from-accent light:shadow-[0_4px_14px_rgb(0_0_0/0.25)]"><Plus className="size-7" /></Link>
-      </span>
+      {gate('UPLOAD') !== 'hide' && (
+        <span className="flex flex-1 justify-center">
+          <Link to="/upload" aria-label="Upload" className="grid size-14 place-items-center rounded-full bg-linear-to-br from-[#ff3b30] to-accent2 text-white shadow-[0_0_20px_rgb(225_29_29/0.55)] light:shadow-[0_4px_14px_rgb(225_29_29/0.4)]"><Plus className="size-7" /></Link>
+        </span>
+      )}
       <NavLink to="/subscriptions" className={item}><TvIcon className="size-6" />Subscriptions</NavLink>
       <NavLink to="/you" className={item}>
         {user ? <Avatar name={user.name} src={user.avatarUrl} size="xs" /> : <UserRound className="size-6" />}You
@@ -49,8 +57,16 @@ function BottomBar() {
   )
 }
 
+/** A guest account that an admin gave admin powers gets a way into the panel. */
+function GuestPanelLink() {
+  const { data } = useApi('/admin/powers')
+  if (!data?.length) return null
+  return <Link to="/admin" className="btn btn-ghost btn-sm ml-1 max-md:hidden"><ShieldCheck className="size-4" />Admin panel</Link>
+}
+
 export default function Layout() {
-  const { user } = useAuth()
+  const { user, member } = useAuth()
+  const { can, gate } = usePermissions()
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -67,6 +83,8 @@ export default function Layout() {
   const isWatch = location.pathname.startsWith('/watch/')
   // shorts fill the whole space between the header and the bottom bar
   const isShorts = /^\/shorts(\/|$)/.test(location.pathname)
+  // inside the admin panel the menu is the panel's own
+  const inAdmin = user?.role === 'ADMIN' && /^\/admin(\/|$)/.test(location.pathname)
 
   // "default" means this is the first page of the visit, so there is nothing to go back to
   const goBack = () => (location.key === 'default' ? navigate('/') : navigate(-1))
@@ -88,6 +106,43 @@ export default function Layout() {
     }
   }
 
+  // an admin may switch watching off for guests: they then only see the pages to sign in and read about it
+  const openPage = /^\/(login|register|forgot-password|help|install)(\/|$)/.test(location.pathname)
+  const blocked = !openPage && !can('WATCH')
+  const page = blocked
+    ? member
+      ? <EmptyState icon={Lock} title="Watching is switched off">An admin switched watching off for accounts right now. Please come back later.</EmptyState>
+      : <EmptyState icon={Lock} title="Sign in to watch"><Link to="/login" className="text-glow">Login</Link> or <Link to="/register" className="text-glow">create an account</Link> to watch videos.</EmptyState>
+    : <Outlet key={location.key} />
+
+  // an admin has the admin panel only: no home page, videos, search or uploads
+  if (user?.role === 'ADMIN') {
+    if (!inAdmin) return <Navigate to="/admin" replace />
+    return (
+      <>
+        <header className="glass-bar sticky top-0 z-30 flex h-16 items-center gap-3 px-3 md:h-18 md:px-5">
+          <Link to="/admin" aria-label="Admin dashboard" className="shrink-0"><Logo /></Link>
+          <span className="flex-1" />
+          <span className="flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold tracking-wide text-glow"><ShieldCheck className="size-3.5" />ADMIN</span>
+          <AccountMenu />
+        </header>
+        <OfflineBanner />
+        <div className="flex">
+          <aside className="sticky top-18 hidden h-[calc(100dvh-4.5rem)] w-64 shrink-0 overflow-y-auto border-r border-line bg-surface/30 px-3 pb-6 pt-3 lg:block [scrollbar-width:none]">
+            <AdminNav />
+          </aside>
+          <main className="min-w-0 flex-1 px-3 pb-24 pt-3 sm:px-5">
+            <PullToRefresh>
+              <ErrorBoundary key={location.pathname}>
+                <div className="page-in"><Outlet /></div>
+              </ErrorBoundary>
+            </PullToRefresh>
+          </main>
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <header className="glass-bar sticky top-0 z-30 flex h-16 items-center gap-1 px-3 md:h-18 md:gap-3 md:px-5">
@@ -102,7 +157,7 @@ export default function Layout() {
             {!isHome && (
               <button className={headerButton} onClick={goBack} aria-label="Go back"><ArrowLeft className="size-5.5" /></button>
             )}
-            <Link to="/" aria-label="MiniTube home" className="shrink-0 md:mr-3"><Logo /></Link>
+            <Link to="/" aria-label="Vistora home" className="shrink-0 md:mr-3"><Logo /></Link>
 
             <div className="flex flex-1 justify-center px-2 max-md:hidden">
               <SearchForm query={query} onSubmit={search} className="w-full max-w-168" />
@@ -110,10 +165,13 @@ export default function Layout() {
             <span className="flex-1 md:hidden" />
 
             <button className={`${headerButton} md:hidden`} onClick={() => setSearchAt(location.key)} aria-label="Search"><Search className="size-6" /></button>
-            <Link to="/upload" className={`${headerButton} max-md:hidden`} aria-label="Upload video" title="Upload video"><CreateIcon className="size-6" /></Link>
+            {gate('UPLOAD') !== 'hide' && (
+              <Link to="/upload" className={`${headerButton} max-md:hidden`} aria-label="Upload video" title="Upload video"><CreateIcon className="size-6" /></Link>
+            )}
             <span className="max-md:hidden"><Notifications /></span>
-            {user ? <AccountMenu /> : (
+            {member ? <AccountMenu /> : (
               <>
+                {user && <GuestPanelLink />}
                 <Link to="/login" className="btn btn-primary ml-1 px-4 max-md:hidden">Login</Link>
                 <Link to="/login" aria-label="Login" className="ml-1 grid size-9 shrink-0 place-items-center rounded-full border-2 border-accent bg-surface2 md:hidden"><UserRound className="size-4.5" /></Link>
               </>
@@ -121,6 +179,7 @@ export default function Layout() {
           </>
         )}
       </header>
+      <AnnouncementBanner />
       <OfflineBanner />
 
       {drawer && (
@@ -146,7 +205,7 @@ export default function Layout() {
           <main className="min-w-0 flex-1">
             <ErrorBoundary key={location.key}>
               {/* a new key on every visit starts the feed again, also from a short to "Shorts" */}
-              <Outlet key={location.key} />
+              {page}
             </ErrorBoundary>
           </main>
         ) : (
@@ -155,7 +214,7 @@ export default function Layout() {
               <div className="pt-3">
                 <ErrorBoundary key={location.pathname}>
                   <div className="page-in">
-                    <Outlet />
+                    {blocked ? page : <Outlet />}
                   </div>
                 </ErrorBoundary>
               </div>

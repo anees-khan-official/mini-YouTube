@@ -1,7 +1,6 @@
 import { SendHorizontal, Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client.js'
-import useApi from '../hooks/useApi.js'
 import { OPEN_ASSISTANT } from '../utils/assistant.js'
 
 const SUGGESTIONS = [
@@ -25,7 +24,6 @@ function Bubble({ role, children }) {
 function Panel({ messages, setMessages, busy, setBusy, onClose }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const { data: status } = useApi('/assistant')
   const list = useRef(null)
 
   useEffect(() => {
@@ -45,7 +43,7 @@ function Panel({ messages, setMessages, busy, setBusy, onClose }) {
       const { data } = await api.post('/assistant', {
         messages: history.map((message) => ({ role: message.role, text: message.text.slice(0, 2000) })),
       })
-      setMessages([...asked, { role: 'ASSISTANT', text: data.reply, fallback: status?.ai && !data.ai }])
+      setMessages([...asked, { role: 'ASSISTANT', text: data.reply }])
     } catch (failure) {
       // put the question back so it can be sent again
       setMessages(messages)
@@ -68,7 +66,7 @@ function Panel({ messages, setMessages, busy, setBusy, onClose }) {
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-linear-to-br from-accent to-accent2 text-white"><Sparkles className="size-4.5" /></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold">AI Assistant</h2>
-          <p className="text-[11.5px] text-muted">{status?.ai ? 'Answered by Claude AI' : 'Quick help with MiniTube'}</p>
+          <p className="text-[11.5px] text-muted">Quick help with Vistora</p>
         </div>
         {messages.length > 0 && (
           <button className={iconButton} onClick={() => setMessages([])} disabled={busy} aria-label="Clear chat" title="Clear chat"><Trash2 className="size-4" /></button>
@@ -79,10 +77,7 @@ function Panel({ messages, setMessages, busy, setBusy, onClose }) {
       <div ref={list} aria-live="polite" className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3.5">
         <Bubble role="ASSISTANT">Salam! How can I help? Ask in English or Roman Urdu.</Bubble>
         {messages.map((message, index) => (
-          <div key={index} className="contents">
-            <Bubble role={message.role}>{message.text}</Bubble>
-            {message.fallback && <span className="-mt-1.5 text-[11px] text-muted">The AI is not available right now, so this is a built-in answer.</span>}
-          </div>
+          <Bubble key={index} role={message.role}>{message.text}</Bubble>
         ))}
         {busy && <Bubble role="ASSISTANT"><span className="animate-pulse text-muted">Writing…</span></Bubble>}
         {error && <p role="alert" className="text-xs font-semibold text-red-500">{error}</p>}
@@ -101,9 +96,7 @@ function Panel({ messages, setMessages, busy, setBusy, onClose }) {
           <button className="btn btn-primary size-10.5 shrink-0 rounded-full p-0" disabled={!text.trim() || busy} aria-label="Send"><SendHorizontal className="size-4.5" /></button>
         </div>
         <p className="mt-1.5 px-1 text-[10.5px] leading-snug text-muted">
-          {status?.ai
-            ? 'What you type is sent to Anthropic, so never type passwords. AI can make mistakes.'
-            : 'Never type passwords here.'}
+          What you type is processed by an outside service, so never type passwords. Answers can be wrong.
         </p>
       </form>
     </div>

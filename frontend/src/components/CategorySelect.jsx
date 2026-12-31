@@ -1,6 +1,7 @@
-import { CATEGORIES } from '../utils/categories.js'
+import { useCategories } from '../utils/categories.js'
 
 export default function CategorySelect(props) {
+  const CATEGORIES = useCategories()
   return (
     <label className="field">
       Category

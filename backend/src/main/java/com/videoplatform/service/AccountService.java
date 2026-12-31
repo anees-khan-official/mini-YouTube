@@ -152,6 +152,16 @@ public class AccountService {
         log.info("Account {} was deleted by its owner", userId);
     }
 
+    /** An admin removes an account with its videos; this cannot be undone. */
+    public void deleteByAdmin(Long userId) {
+        User user = find(userId);
+        uploads.discardAll(userId);
+        videos.deleteAllOf(userId);
+        replaceAvatar(user, null);
+        users.delete(user);
+        log.info("Account {} was deleted by an admin", userId);
+    }
+
     private User find(Long userId) {
         return users.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));

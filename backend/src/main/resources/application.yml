@@ -51,6 +51,10 @@ app:
     from: ${MAIL_FROM:}
   # Existing accounts with these addresses (comma separated) become admins at startup
   admin-emails: ${ADMIN_EMAILS:}
+  # The owner account: created at startup when missing, and an admin. Log in with the normal form.
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
+  admin-name: ${ADMIN_NAME:Admin}
   captcha:
     enabled: ${CAPTCHA_ENABLED:true}
   # Per address, or per account once signed in

@@ -14,7 +14,7 @@ const WAYS = [
 ]
 const mine = apple ? 'apple' : android ? 'android' : 'computer'
 
-/** Puts MiniTube on the home screen, where it opens without the browser around it. */
+/** Puts Vistora on the home screen, where it opens without the browser around it. */
 export default function Install() {
   const state = useInstall()
   const [chosen, setChosen] = useState(mine) // whose steps are shown
@@ -23,13 +23,13 @@ export default function Install() {
     <div className="mx-auto max-w-160">
       <h1 className="mb-4 flex items-center gap-2.5"><Download className="size-6 text-glow" />Install app</h1>
       {state === 'installed' ? (
-        <p role="status" className="card flex items-center gap-3 p-4 text-sm"><CircleCheck className="size-6 shrink-0 text-green-500" />MiniTube is installed on this device.</p>
+        <p role="status" className="card flex items-center gap-3 p-4 text-sm"><CircleCheck className="size-6 shrink-0 text-green-500" />Vistora is installed on this device.</p>
       ) : (
         <>
           <div className="card flex flex-wrap items-center gap-4 p-4">
             <img src="/icons/icon-192.png" alt="" className="size-14 rounded-2xl" />
-            <p className="min-w-0 flex-1 text-sm text-muted">Get an icon on your home screen and use MiniTube like an app, on the full screen.</p>
-            {state === 'ready' && <button className="btn btn-primary" onClick={install}><Download className="size-4" />Install MiniTube</button>}
+            <p className="min-w-0 flex-1 text-sm text-muted">Get an icon on your home screen and use Vistora like an app, on the full screen.</p>
+            {state === 'ready' && <button className="btn btn-primary" onClick={install}><Download className="size-4" />Install Vistora</button>}
           </div>
           {!window.isSecureContext && (
             <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">

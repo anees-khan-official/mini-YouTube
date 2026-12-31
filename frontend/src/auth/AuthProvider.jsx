@@ -30,6 +30,8 @@ export default function AuthProvider({ children }) {
 
   const value = {
     user,
+    // a guest account is a temporary account for a visitor: it is not somebody who signed in
+    member: Boolean(user && !user.guest),
     loading,
     startSession,
     updateUser: setUser,

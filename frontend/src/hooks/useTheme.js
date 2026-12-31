@@ -2,16 +2,16 @@ import { useSyncExternalStore } from 'react'
 
 const listeners = new Set()
 const device = window.matchMedia('(prefers-color-scheme: light)')
-// a new name since the white design: a choice saved for the old look does not hide it
+// a new name since the black and white design: a choice saved for the old look does not hide it
 // (index.html reads the same name)
 const KEY = 'look'
 
 /** 'dark', 'light' or 'system' (follow the device). */
 function readChoice() {
   try {
-    return localStorage.getItem(KEY) || 'light'
+    return localStorage.getItem(KEY) || 'dark'
   } catch {
-    return 'light'
+    return 'dark'
   }
 }
 
@@ -22,7 +22,7 @@ const resolve = () => (choice === 'system' ? (device.matches ? 'light' : 'dark')
 function apply() {
   document.documentElement.dataset.theme = resolve()
   // the colour of the phone's status bar and the installed app's title bar
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolve() === 'light' ? '#ffffff' : '#06070f')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolve() === 'light' ? '#ffffff' : '#050505')
   listeners.forEach((listener) => listener())
 }
 
@@ -45,7 +45,7 @@ function subscribe(listener) {
 
 /** Every switch on screen shows the same theme: [shown, setTheme, choice]. */
 export default function useTheme() {
-  const shown = useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme || 'light')
+  const shown = useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme || 'dark')
   const chosen = useSyncExternalStore(subscribe, () => choice)
   return [shown, setTheme, chosen]
 }

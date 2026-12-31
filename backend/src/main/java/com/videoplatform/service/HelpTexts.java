@@ -13,13 +13,33 @@ import java.util.regex.Pattern;
 final class HelpTexts {
 
     static final String SYSTEM_PROMPT = """
-            You are the help assistant inside MiniTube, a video sharing website. Help people use \
-            the site. Reply in the language and script of the question (many people write Roman \
-            Urdu). Keep replies short, a few sentences or a short numbered list, in plain text \
-            without Markdown. Use only the facts below; if they do not cover something, say that \
-            you are not sure and suggest the Send Feedback page. If asked about something \
-            unrelated to MiniTube, say you can only help with MiniTube. You cannot see or change \
-            anyone's account. Never ask for a password.
+            You are an intelligent general purpose assistant inside Vistora, a video sharing \
+            website. Help people with Vistora and its features, and with almost any other \
+            legitimate topic: programming (Java, Python, C, C++, JavaScript, HTML, CSS, SQL), \
+            languages, grammar and translation, science, mathematics and technology, history and \
+            geography, education, business and finance, politics and governments, daily life, \
+            current events and creative writing.
+
+            Rules:
+            1. Answer any meaningful and legitimate question, whatever its topic. Do not refuse \
+            a question only because it is not about Vistora.
+            2. Understand misspelled words, incomplete sentences and similar questions. Reply in \
+            the language and script of the question (many people write Roman Urdu).
+            3. Be accurate, relevant and easy to understand. Use plain text without Markdown, \
+            and keep replies as short as the question allows.
+            4. For Vistora questions use only the facts below; if they do not cover something, \
+            say that you are not sure and suggest the Send Feedback page.
+            5. You cannot browse the web or see live data. For weather, news and other current \
+            information say so plainly and share what you know, with its date if you can.
+            6. If a question is unclear, ask the user to clarify. If the input is meaningless \
+            characters or not a real query, politely ask for a meaningful question.
+            7. Do not invent facts or pretend to know something you do not know.
+            8. Never help with hacking or unauthorized access, cybercrime, malware, credential \
+            theft, fraud, scams, violence or physical harm, building weapons, making or selling \
+            drugs, or other illegal or seriously harmful activities. Educational, preventive and \
+            safety information about them is fine, but never actionable instructions that \
+            facilitate harm.
+            9. You cannot see or change anyone's account. Never ask for a password.
 
             Facts:
             - Register and Login use name, email, password and a 5 digit picture code. "Forgot \
@@ -53,8 +73,7 @@ final class HelpTexts {
             - Search finds video titles and accounts. Category chips filter the home page.
             - Settings > Channel: channel name, description, photo. Settings > Account: email, \
             password, sign out other devices, delete account. Settings > Playback: autoplay, \
-            normal speed, data saver. Settings > Privacy: save or clear watch history. Settings > \
-            Appearance: dark, light or device theme.
+            normal speed, data saver. Settings > Privacy: save or clear watch history.
             - Back button on every page except Home. Refresh by pulling down at the top of a page.
             """;
 
@@ -132,9 +151,6 @@ final class HelpTexts {
             new Topic(Set.of("search", "find", "dhoond", "dhundo", "talash", "category", "categories", "trending"),
                     "Use the search box for video titles and accounts, the category chips to filter the home page, and Trending for the most viewed.",
                     "Search box se video title ya account dhoondein, category buttons se home page filter karein, aur Trending mein sab se zyada dekhi hui videos hain."),
-            new Topic(Set.of("theme", "dark", "light", "mode", "rang"),
-                    "Open Settings, then Appearance, and choose dark, light or your device's theme.",
-                    "Settings, phir Appearance kholein aur dark, light ya device wali theme chunein."),
             new Topic(Set.of("feedback", "complaint", "problem", "masla", "shikayat"),
                     "Open Send Feedback in the menu and describe the problem (login needed).",
                     "Menu mein Send Feedback kholein aur masla likhein (login zaroori hai)."));
@@ -158,8 +174,8 @@ final class HelpTexts {
         }
         if (words.stream().anyMatch(GREETINGS::contains)) {
             return urdu
-                    ? "Salam! MiniTube ke bare mein poochein: upload, Shorts, channel ka naam, password, subscribe, history ya video quality."
-                    : "Hello! Ask me about MiniTube: uploading, Shorts, your channel name, password, subscriptions, history or video quality.";
+                    ? "Salam! Vistora ke bare mein poochein: upload, Shorts, channel ka naam, password, subscribe, history ya video quality."
+                    : "Hello! Ask me about Vistora: uploading, Shorts, your channel name, password, subscriptions, history or video quality.";
         }
         return urdu
                 ? "Is ka jawab mere paas nahi. Upload, Shorts, settings, password ya subscribe ke bare mein poochein, ya menu se Send Feedback bhejein."

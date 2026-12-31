@@ -40,12 +40,15 @@ public class LibraryService {
     }
 
     private final JdbcClient jdbc;
+    private final Permissions permissions;
     private final VideoService videos;
     private final ChannelService channels;
 
     private final UserRepository users;
 
-    LibraryService(JdbcClient jdbc, VideoService videos, ChannelService channels, UserRepository users) {
+    LibraryService(JdbcClient jdbc, VideoService videos, ChannelService channels, UserRepository users,
+            Permissions permissions) {
+        this.permissions = permissions;
         this.users = users;
         this.jdbc = jdbc;
         this.videos = videos;
@@ -84,6 +87,9 @@ public class LibraryService {
 
     @Transactional
     public ReactionsResponse like(Long videoId, Long userId, boolean on) {
+        if (on) {
+            permissions.require(userId, Permissions.Action.LIKE);
+        }
         set("video_likes", videoId, userId, on);
         return reactions(videoId, userId);
     }
@@ -146,6 +152,9 @@ public class LibraryService {
 
     @Transactional
     public SubscriptionResponse subscribe(Long channelId, Long userId, boolean on) {
+        if (on) {
+            permissions.require(userId, Permissions.Action.LIKE);
+        }
         channels.get(channelId);
         if (channelId.equals(userId)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot subscribe to your own channel");
@@ -174,6 +183,7 @@ public class LibraryService {
 
     @Transactional
     public void feedback(Long userId, String message) {
+        permissions.require(userId, Permissions.Action.REPORT);
         jdbc.sql("insert into feedback (user_id, message) values (:user, :message)")
                 .param("user", userId)
                 .param("message", message.strip())

@@ -1,6 +1,8 @@
 import { CircleCheck, CloudUpload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import EmptyState from '../components/EmptyState.jsx'
+import { usePermissions } from '../permissions/usePermissions.js'
 import { discardSession, uploadInChunks } from '../api/chunkedUpload.js'
 import api, { errorMessage } from '../api/client.js'
 import { uploadThumbnail } from '../api/thumbnail.js'
@@ -19,6 +21,7 @@ function checkFile(file) {
 }
 
 export default function Upload() {
+  const { gate } = usePermissions()
   const [file, setFile] = useState(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -150,6 +153,13 @@ export default function Upload() {
     setPhase('idle')
   }
 
+  // the server decides who may upload; a finished upload keeps its page even if it was switched off meanwhile
+  if (phase !== 'done' && gate('UPLOAD') === 'hide') {
+    return <EmptyState title="Uploads are switched off">New videos cannot be uploaded right now. Please come back later.</EmptyState>
+  }
+  if (phase !== 'done' && gate('UPLOAD') === 'login') {
+    return <EmptyState title="Sign in to upload"><Link to="/login" state={{ from: '/upload' }} className="text-glow">Login</Link> or <Link to="/register" className="text-glow">create an account</Link> to upload a video.</EmptyState>
+  }
   if (phase === 'done') {
     return (
       <div className="card mx-auto max-w-140 p-8 text-center">

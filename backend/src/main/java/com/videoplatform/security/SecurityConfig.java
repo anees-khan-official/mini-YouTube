@@ -1,5 +1,11 @@
 package com.videoplatform.security;
 
+import com.videoplatform.service.Permissions;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import com.videoplatform.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
@@ -33,25 +39,41 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, RateLimiter limiter, RateLimitProperties limits)
-            throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, RateLimiter limiter, RateLimitProperties limits,
+            Permissions permissions) throws Exception {
+        // watching is open to guests until an admin switches it off (Roles & Permissions)
+        AuthorizationManager<RequestAuthorizationContext> watching = (authentication, context) -> {
+            Authentication who = authentication.get();
+            boolean signedIn = who != null && who.isAuthenticated() && !(who instanceof AnonymousAuthenticationToken);
+            Long userId = null;
+            if (signedIn) {
+                try {
+                    userId = Long.valueOf(who.getName());
+                } catch (NumberFormatException e) {
+                    signedIn = false;
+                }
+            }
+            return new AuthorizationDecision(permissions.can(userId, Permissions.Action.WATCH));
+        };
         return http
                 // Token in the Authorization header, no cookies, so CSRF does not apply
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/captcha").permitAll()
+                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/captcha", "/api/auth/guest").permitAll()
                         .requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         // guests get the built-in answers; the AI is for signed-in accounts
                         .requestMatchers("/api/assistant").permitAll()
+                        // the texts an admin edits are read by every visitor
+                        .requestMatchers(HttpMethod.GET, "/api/site-content", "/api/announcements", "/api/permissions").permitAll()
                         .requestMatchers("/api/videos/my-videos", "/api/videos/upload/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/videos/*/views", "/api/videos/*/views/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/**", "/api/users/**",
-                                "/api/comments/*/replies").permitAll()
+                                "/api/comments/*/replies").access(watching)
                         // the same reads without the body
-                        .requestMatchers(HttpMethod.HEAD, "/api/videos/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/videos/**").access(watching)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 // No CORS setup on purpose: other websites get no permission to read this API
@@ -92,7 +114,7 @@ public class SecurityConfig {
             Number claim = token.getClaim("ver");
             int version = claim == null ? 0 : claim.intValue();
             boolean current = users.findById(Long.valueOf(token.getSubject()))
-                    .map(user -> user.getTokenVersion() == version)
+                    .map(user -> user.getTokenVersion() == version && !user.isBlocked())
                     .orElse(false);
             return current ? OAuth2TokenValidatorResult.success() : OAuth2TokenValidatorResult.failure(
                     new OAuth2Error("invalid_token", "You have been signed out", null));

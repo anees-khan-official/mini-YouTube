@@ -5,6 +5,7 @@ import api from '../api/client.js'
 import { useAuth } from '../auth/useAuth.js'
 import useToggle from '../hooks/useToggle.js'
 import useWatchReport from '../hooks/useWatchReport.js'
+import { usePermissions } from '../permissions/usePermissions.js'
 import { formatViews } from '../utils/format.js'
 import { getPreferences } from '../utils/preferences.js'
 import Avatar from './Avatar.jsx'
@@ -29,6 +30,7 @@ function Actions({ video, muted, onToggleSound }) {
   const { state, busy, switchTo } = useToggle(`/videos/${video.id}/reactions`)
   const [copied, setCopied] = useState(false)
   const { user } = useAuth()
+  const { gate } = usePermissions()
   const location = useLocation()
   const navigate = useNavigate()
   const [dialog, setDialog] = useState(null) // 'comments', 'save' or 'report'
@@ -36,9 +38,9 @@ function Actions({ video, muted, onToggleSound }) {
   const count = comments ?? state?.comments ?? 0
   const close = () => setDialog(null)
 
-  // saving and reporting need an account; reading comments does not
-  function open(name) {
-    if (!user) navigate('/login', { state: { from: location.pathname } })
+  // saving and reporting need an account (and what the server allows it); reading comments does not
+  function open(name, needs) {
+    if (!user || gate(needs) === 'login') navigate('/login', { state: { from: location.pathname } })
     else setDialog(name)
   }
 
@@ -58,17 +60,20 @@ function Actions({ video, muted, onToggleSound }) {
 
   return (
     <div className="flex flex-col items-center gap-2 max-md:absolute max-md:bottom-5 max-md:right-1 md:self-end md:pb-2">
-      <Action label={state?.liked ? 'Unlike' : 'Like'} aria-pressed={state?.liked ?? false} disabled={!state || busy} text={state?.likes > 0 ? state.likes : 'Like'} onClick={() => switchTo(`/videos/${video.id}/like`, !state.liked)}>
-        <ThumbsUp className={`size-5 ${state?.liked ? 'fill-current text-glow' : ''}`} />
-      </Action>
+      {gate('LIKE') !== 'hide' && (
+        <Action label={state?.liked ? 'Unlike' : 'Like'} aria-pressed={state?.liked ?? false} disabled={!state || busy} text={state?.likes > 0 ? state.likes : 'Like'} onClick={() => switchTo(`/videos/${video.id}/like`, !state.liked, 'LIKE')}>
+          <ThumbsUp className={`size-5 ${state?.liked ? 'fill-current text-glow' : ''}`} />
+        </Action>
+      )}
       <Action label="Comments" text={count > 0 ? count : 'Comment'} onClick={() => setDialog('comments')}>
         <MessageCircle className="size-5" />
       </Action>
-      <Action label="Save" text={state?.saved ? 'Saved' : 'Save'} disabled={!state} onClick={() => open('save')}>
+      {/* without playlists, saving is only Watch later */}
+      <Action label="Save" text={state?.saved ? 'Saved' : 'Save'} disabled={!state} onClick={() => (gate('PLAYLIST') === 'hide' ? switchTo(`/videos/${video.id}/watch-later`, !state.saved) : open('save', 'PLAYLIST'))}>
         <Bookmark className={`size-5 ${state?.saved ? 'fill-current text-glow' : ''}`} />
       </Action>
       <Action label="Share" text={copied ? 'Copied' : 'Share'} onClick={share}><Share2 className="size-5" /></Action>
-      {user?.id !== video.uploaderId && <Action label="Report" text="Report" onClick={() => open('report')}><Flag className="size-5" /></Action>}
+      {user?.id !== video.uploaderId && gate('REPORT') !== 'hide' && <Action label="Report" text="Report" onClick={() => open('report', 'REPORT')}><Flag className="size-5" /></Action>}
       <Action label={muted ? 'Unmute' : 'Mute'} text={muted ? 'Muted' : 'Sound'} onClick={onToggleSound}>
         {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
       </Action>

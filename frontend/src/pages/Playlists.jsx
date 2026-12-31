@@ -6,11 +6,13 @@ import EmptyState from '../components/EmptyState.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import Loading from '../components/Loading.jsx'
 import useApi from '../hooks/useApi.js'
+import { usePermissions } from '../permissions/usePermissions.js'
 import { formatCount } from '../utils/format.js'
 
 /** All playlists of the account. */
 export default function Playlists() {
   const { data, error, loading, reload } = useApi('/me/playlists')
+  const { gate } = usePermissions()
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState(null)
@@ -34,15 +36,17 @@ export default function Playlists() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2.5"><ListVideo className="size-6 text-glow" />Playlists</h1>
-        <form className="flex w-full gap-2 sm:w-auto" onSubmit={create}>
-          <input className="input sm:w-64" aria-label="New playlist name" placeholder="New playlist name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} required />
-          <button className="btn btn-primary shrink-0" disabled={busy || !name.trim()}><Plus className="size-4" />Create</button>
-        </form>
+        {gate('PLAYLIST') === 'allow' && (
+          <form className="flex w-full gap-2 sm:w-auto" onSubmit={create}>
+            <input className="input sm:w-64" aria-label="New playlist name" placeholder="New playlist name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} required />
+            <button className="btn btn-primary shrink-0" disabled={busy || !name.trim()}><Plus className="size-4" />Create</button>
+          </form>
+        )}
       </div>
       {problem && <div className="mb-4"><ErrorMessage error={problem} /></div>}
       {loading && <Loading />}
       {error && <ErrorMessage error={error} onRetry={reload} />}
-      {data?.length === 0 && <EmptyState icon={ListVideo} title="No playlists yet">Make one here, or press Playlist under a video.</EmptyState>}
+      {data?.length === 0 && <EmptyState icon={ListVideo} title="No playlists yet">{gate('PLAYLIST') === 'allow' ? 'Make one here, or press Playlist under a video.' : 'Playlists cannot be made right now.'}</EmptyState>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5">
         {data?.map((playlist) => (
           <Link key={playlist.id} to={`/playlists/${playlist.id}`} className="group">

@@ -51,13 +51,18 @@ public class UploadService {
     private final long chunkSize;
     private final long minFreeSpace;
     /** Stops two requests from writing to the same session at once. */
+    private final SiteContentService site;
+    private final Permissions permissions;
     private final Map<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     UploadService(VideoRepository videos, UserRepository users, UploadSessionRepository sessions,
             VideoService videoService, StorageService storage, ApplicationEventPublisher events,
             @Value("${app.upload.max-size}") DataSize maxSize,
             @Value("${app.upload.chunk-size}") DataSize chunkSize,
-            @Value("${app.upload.min-free-space}") DataSize minFreeSpace) {
+            @Value("${app.upload.min-free-space}") DataSize minFreeSpace, SiteContentService site,
+            Permissions permissions) {
+        this.site = site;
+        this.permissions = permissions;
         this.videos = videos;
         this.users = users;
         this.sessions = sessions;
@@ -71,9 +76,17 @@ public class UploadService {
 
     // ---- single request upload
 
+    private void requireUploadsOpen(Long userId) {
+        permissions.require(userId, Permissions.Action.UPLOAD);
+        if (!site.switches().uploadsAreOpen()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Uploads are switched off right now");
+        }
+    }
+
     public VideoResponse upload(MultipartFile file, String title, String description, Category category,
             Long userId) {
         requireUser(userId);
+        requireUploadsOpen(userId);
         validateText(title, description);
         if (file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "The file is empty");
@@ -99,6 +112,7 @@ public class UploadService {
 
     public UploadSessionResponse start(UploadSessionRequest request, Long userId) {
         requireUser(userId);
+        requireUploadsOpen(userId);
         String name = cleanName(request.filename());
         validateFile(name, request.totalSize());
         if (sessions.countByUserIdAndVideoIdIsNull(userId) >= MAX_OPEN_SESSIONS) {

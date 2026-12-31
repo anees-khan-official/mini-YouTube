@@ -36,10 +36,13 @@ public class AuthService {
     private final CaptchaService captchas;
     private final RateLimiter limiter;
     private final RateLimitProperties limits;
+    private final SiteContentService site;
+    private final Permissions permissions;
 
     AuthService(UserRepository users, PasswordEncoder passwords, JwtEncoder jwt,
             @Value("${app.jwt.expiry}") Duration expiry, CaptchaService captchas, RateLimiter limiter,
-            RateLimitProperties limits) {
+            RateLimitProperties limits, SiteContentService site, Permissions permissions) {
+        this.permissions = permissions;
         this.users = users;
         this.passwords = passwords;
         this.jwt = jwt;
@@ -47,10 +50,14 @@ public class AuthService {
         this.captchas = captchas;
         this.limiter = limiter;
         this.limits = limits;
+        this.site = site;
     }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        if (!site.switches().registrationIsOpen()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "New registrations are closed right now");
+        }
         captchas.verify(request.captchaId(), request.captchaAnswer());
         // BCrypt only accepts 72 bytes; non-English characters use more than one
         if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
@@ -68,12 +75,14 @@ public class AuthService {
     }
 
     /** Several wrong passwords lock this email for this address, not for its real owner elsewhere. */
+    @Transactional
     public AuthResponse login(LoginRequest request, String address) {
         String key = "failed:" + address + " " + request.email().trim().toLowerCase(Locale.ROOT);
         limiter.check(key, limits.loginFailures());
         captchas.verify(request.captchaId(), request.captchaAnswer());
 
         User user = users.findByEmailIgnoreCase(request.email().trim())
+                .filter(u -> !u.isGuest())
                 .filter(u -> request.password().getBytes(StandardCharsets.UTF_8).length <= 72)
                 .filter(u -> passwords.matches(request.password(), u.getPasswordHash()))
                 .orElse(null);
@@ -82,8 +91,30 @@ public class AuthService {
             log.warn("Failed login from {}", address);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
         }
+        if (user.isBlocked()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This account is blocked");
+        }
         limiter.reset(key);
+        user.setLastLoginAt(java.time.Instant.now());
         return tokenFor(user);
+    }
+
+    /**
+     * A temporary account for a visitor, so a guest can do what an admin allowed guests to do. It has no
+     * email or password to sign in with; the token is all it has.
+     */
+    @Transactional
+    public AuthResponse startGuest() {
+        if (!permissions.guestsMayAct()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Guests may only watch");
+        }
+        User user = new User();
+        user.setName("Guest");
+        user.setEmail("guest-" + java.util.UUID.randomUUID() + "@guest.invalid");
+        // nobody knows this password, so the account cannot be signed in to
+        user.setPasswordHash(passwords.encode(java.util.UUID.randomUUID().toString()));
+        user.setGuest(true);
+        return tokenFor(users.save(user));
     }
 
     public UserResponse currentUser(Long id) {

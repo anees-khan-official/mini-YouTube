@@ -35,6 +35,7 @@ class RequestLimitFilter extends OncePerRequestFilter {
         rules = List.of(
                 new Rule("login", "POST", "/api/auth/login", limits.loginPerMinute(), minute),
                 new Rule("register", "POST", "/api/auth/register", limits.registerPerHour(), hour),
+                new Rule("guest", "POST", "/api/auth/guest", limits.registerPerHour() * 4, hour),
                 new Rule("captcha", "GET", "/api/auth/captcha", limits.captchaPerMinute(), minute),
                 // Starting an upload; the chunks that follow are not counted
                 new Rule("upload", "POST", "/api/videos/upload(/sessions)?", limits.uploadsPerHour(), hour),

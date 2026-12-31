@@ -2,7 +2,7 @@
 export const EMOJI = ('😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😜 🤪 😎 🤓 🥳 😏 😌 😴 🤔 🤨 😐 🙄 😬 😢 😭 😤 😠 🤯 😳 🥺 😱 🤗 🤭 '
   + '👍 👎 👏 🙌 🤝 🙏 🤲 💪 👌 ✌️ 🤟 👋 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 🔥 ⭐ ✨ 🎉 🎂 🎁 🎬 🎵 🏆 ⚽ 🏏 🌹 🌙 ☀️ 🕌').split(' ')
 
-// MiniTube's own stickers, in public/stickers. A sticker is a comment holding only its code.
+// Vistora's own stickers, in public/stickers. A sticker is a comment holding only its code.
 export const STICKERS = [
   { id: 'wah', name: 'Wah' },
   { id: 'haha', name: 'Haha' },

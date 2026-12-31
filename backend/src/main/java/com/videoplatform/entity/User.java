@@ -35,6 +35,14 @@ public class User {
     /** A login token is only valid while it carries this number. */
     private int tokenVersion;
 
+    /** A blocked account cannot log in and its tokens stop working. */
+    private boolean blocked;
+
+    private Instant lastLoginAt;
+
+    /** A temporary account of a visitor; it cannot log in, its token is all it has. */
+    private boolean guest;
+
     public Long getId() {
         return id;
     }
@@ -114,6 +122,30 @@ public class User {
 
     public int getTokenVersion() {
         return tokenVersion;
+    }
+
+    public boolean isBlocked() {
+        return blocked;
+    }
+
+    public boolean isGuest() {
+        return guest;
+    }
+
+    public void setGuest(boolean guest) {
+        this.guest = guest;
+    }
+
+    public void setBlocked(boolean blocked) {
+        this.blocked = blocked;
+    }
+
+    public Instant getLastLoginAt() {
+        return lastLoginAt;
+    }
+
+    public void setLastLoginAt(Instant lastLoginAt) {
+        this.lastLoginAt = lastLoginAt;
     }
 
     public void endSessions() {

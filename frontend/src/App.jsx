@@ -22,13 +22,19 @@ import Upload from './pages/Upload.jsx'
 import VideoList from './pages/VideoList.jsx'
 import Watch from './pages/Watch.jsx'
 import You from './pages/You.jsx'
+import GuestSession from './components/GuestSession.jsx'
+import PermissionsProvider from './permissions/PermissionsProvider.jsx'
 import RefreshProvider from './refresh/RefreshProvider.jsx'
+import SiteProvider from './site/SiteProvider.jsx'
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <SiteProvider>
+        <PermissionsProvider>
         <RefreshProvider>
+          <GuestSession />
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
@@ -50,7 +56,7 @@ export default function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/playlists" element={<ProtectedRoute><Playlists /></ProtectedRoute>} />
               <Route path="/playlists/:id" element={<ProtectedRoute><Playlist /></ProtectedRoute>} />
-              <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+              <Route path="/admin/:section?" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
               <Route path="/watch/:id" element={<Watch />} />
               <Route path="/channel/:id" element={<Channel />} />
               <Route path="/upload" element={<ProtectedRoute><Upload /></ProtectedRoute>} />
@@ -59,6 +65,8 @@ export default function App() {
             </Route>
           </Routes>
         </RefreshProvider>
+        </PermissionsProvider>
+        </SiteProvider>
       </AuthProvider>
     </BrowserRouter>
   )

@@ -22,18 +22,24 @@ public class ReportService {
     private static final int PAGE_SIZE = 20;
 
     private final JdbcClient jdbc;
+    private final Permissions permissions;
     private final VideoService videos;
     private final Admins admins;
+    private final ActivityLog activity;
 
-    ReportService(JdbcClient jdbc, VideoService videos, Admins admins) {
+    ReportService(JdbcClient jdbc, VideoService videos, Admins admins, ActivityLog activity,
+            Permissions permissions) {
+        this.permissions = permissions;
         this.jdbc = jdbc;
         this.videos = videos;
         this.admins = admins;
+        this.activity = activity;
     }
 
     /** A second report of the same video by the same account changes nothing. */
     @Transactional
     public void report(Long videoId, ReportRequest request, Long userId) {
+        permissions.require(userId, Permissions.Action.REPORT);
         Video video = videos.visible(videoId, userId);
         if (video.getUploadedBy().getId().equals(userId)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot report your own video");
@@ -51,7 +57,7 @@ public class ReportService {
 
     /** The most reported videos first. */
     public PageResponse<ReportedVideo> open(Long adminId, int page) {
-        admins.require(adminId);
+        admins.require(adminId, Permissions.Action.MODERATE);
         int number = Math.max(page, 0);
         long total = jdbc.sql("select count(distinct video_id) from reports where resolved_at is null")
                 .query(Long.class).single();
@@ -71,10 +77,11 @@ public class ReportService {
     /** The video stays; its reports leave the list. */
     @Transactional
     public void dismiss(Long videoId, Long adminId) {
-        admins.require(adminId);
+        admins.require(adminId, Permissions.Action.MODERATE);
         jdbc.sql("update reports set resolved_at = now() where video_id = :video and resolved_at is null")
                 .param("video", videoId)
                 .update();
+        activity.record(adminId, "Kept a reported video", "Video " + videoId);
     }
 
     private List<ReportedVideo.Report> reportsOf(Long videoId) {

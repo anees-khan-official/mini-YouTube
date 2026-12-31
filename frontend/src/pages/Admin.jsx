@@ -1,96 +1,95 @@
-import { Check, ShieldCheck, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import api from '../api/client.js'
+import { ChevronDown, ShieldCheck } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
 import EmptyState from '../components/EmptyState.jsx'
-import ErrorMessage from '../components/ErrorMessage.jsx'
 import Loading from '../components/Loading.jsx'
-import Pagination from '../components/Pagination.jsx'
-import Thumbnail from '../components/Thumbnail.jsx'
 import useApi from '../hooks/useApi.js'
-import { formatAge, formatCount } from '../utils/format.js'
-import { REPORT_REASONS } from '../utils/reports.js'
+import useClickOutside from '../hooks/useClickOutside.js'
+import { ActiveUsers, AllUsers, BlockedUsers, Roles } from './admin/UserPages.jsx'
+import { Analytics, ReportsSummary, Trending, VideoViews } from './admin/AnalyticsPages.jsx'
+import { Categories, Comments, Playlists, Videos } from './admin/ContentPages.jsx'
+import Dashboard from './admin/Dashboard.jsx'
+import ReportedContent from './admin/Reports.jsx'
+import { ADMIN_GROUPS, adminPath, sectionsFor } from './admin/sections.js'
+import { AssistantAdmin, Faq, Messages, Tickets } from './admin/SupportPages.jsx'
+import { AdminProfile, Announcements, Logs, Notifications, Website } from './admin/SystemPages.jsx'
 
-function Reported({ video, reports, onDone }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+const PAGES = {
+  dashboard: Dashboard,
+  videos: Videos,
+  categories: Categories,
+  comments: Comments,
+  playlists: Playlists,
+  reported: ReportedContent,
+  users: AllUsers,
+  'active-users': ActiveUsers,
+  'blocked-users': BlockedUsers,
+  analytics: Analytics,
+  'video-views': VideoViews,
+  trending: Trending,
+  reports: ReportsSummary,
+  tickets: Tickets,
+  faq: Faq,
+  assistant: AssistantAdmin,
+  messages: Messages,
+  notifications: Notifications,
+  announcements: Announcements,
+  website: Website,
+  roles: Roles,
+  logs: Logs,
+  profile: AdminProfile,
+}
 
-  async function run(url) {
-    setBusy(true)
-    setError(null)
-    try {
-      await api.delete(url)
-      onDone()
-    } catch (failure) {
-      setError(failure)
-      setBusy(false)
-    }
-  }
-
-  function remove() {
-    if (window.confirm(`Delete "${video.title}" by ${video.uploaderName}? This cannot be undone.`)) run(`/videos/${video.id}`)
-  }
+/** On small screens the menu is a button that opens the list of all pages. */
+function SectionPicker({ section, allowed, standalone }) {
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  const ref = useClickOutside(open, close)
+  const current = allowed.find(({ id }) => id === section)
+  const Icon = current?.icon ?? ShieldCheck
 
   return (
-    <article className="card flex flex-col gap-4 p-4 sm:flex-row">
-      <Link to={`/watch/${video.id}`} tabIndex={-1} aria-hidden="true" className="group sm:w-48 sm:shrink-0 sm:self-start">
-        <Thumbnail video={video} className="rounded-xl" />
-      </Link>
-      <div className="min-w-0 flex-1">
-        <Link to={`/watch/${video.id}`} className="text-sm font-semibold wrap-anywhere">{video.title}</Link>
-        <p className="mt-1 text-xs text-muted">
-          by <Link to={`/channel/${video.uploaderId}`} className="font-semibold">{video.uploaderName}</Link> · {formatCount(reports.length, 'report')}
-        </p>
-        <ul className="mt-2.5 flex max-h-48 flex-col gap-2 overflow-y-auto">
-          {reports.map((report, index) => (
-            <li key={index} className="rounded-lg bg-surface2 px-3 py-2 text-xs">
-              <strong>{REPORT_REASONS[report.reason]}</strong>
-              <span className="text-muted"> · {report.reporterName} · {formatAge(report.createdAt)}</span>
-              {report.details && <p className="mt-1 text-muted wrap-anywhere">{report.details}</p>}
-            </li>
+    <div ref={ref} className={`relative mb-4 ${standalone ? '' : 'lg:hidden'}`}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="listbox" className="card flex h-12 w-full items-center gap-3 px-4 text-left text-sm font-semibold">
+        <Icon className="size-5 shrink-0 text-glow" /><span className="flex-1 truncate">{current?.label}</span><ChevronDown className={`size-4 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="card glass-pop absolute inset-x-0 top-14 z-30 max-h-[60dvh] overflow-y-auto p-2" data-no-pull>
+          {ADMIN_GROUPS.filter((group) => group.sections.some((item) => allowed.includes(item))).map((group) => (
+            <div key={group.title} className="mb-1">
+              <h2 className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-muted">{group.title}</h2>
+              {group.sections.filter((item) => allowed.includes(item)).map(({ id, label, icon: ItemIcon }) => (
+                <Link key={id} to={adminPath(id)} onClick={close} aria-current={id === section ? 'page' : undefined} className={`menu-item ${id === section ? 'bg-surface2 font-semibold text-glow' : ''}`}>
+                  <ItemIcon className="size-4" />{label}
+                </Link>
+              ))}
+            </div>
           ))}
-        </ul>
-        {error && <div className="mt-2"><ErrorMessage error={error} /></div>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button className="btn btn-ghost btn-sm text-red-500!" onClick={remove} disabled={busy}><Trash2 className="size-3.5" />Delete video</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => run(`/admin/reports/${video.id}`)} disabled={busy}><Check className="size-3.5" />Keep video</button>
         </div>
-      </div>
-    </article>
+      )}
+    </div>
   )
 }
 
-function Reports() {
-  const [search, setSearch] = useSearchParams()
-  const page = Math.max(Number(search.get('page')) || 1, 1)
-  const { data, error, loading, reload } = useApi('/admin/reports', { page: page - 1 })
-
-  function done() {
-    if (data.items.length === 1 && page > 1) setSearch({ page: page - 1 })
-    else reload()
-  }
-
-  return (
-    <>
-      {loading && <Loading />}
-      {error && <ErrorMessage error={error} onRetry={reload} />}
-      {data?.items.length === 0 && <EmptyState icon={ShieldCheck} title="No reports">Reported videos appear here.</EmptyState>}
-      <div className="flex flex-col gap-4">
-        {data?.items.map(({ video, reports }) => <Reported key={video.id} video={video} reports={reports} onDone={done} />)}
-      </div>
-      {data && <Pagination page={page} totalPages={data.totalPages} onChange={(next) => setSearch({ page: next })} />}
-    </>
-  )
-}
-
-/** The reported videos. The server checks the role again on every request. */
+/** The admin panel; the menu is in the sidebar (AdminNav), and on small screens a list on top. The server checks the role on every request. */
 export default function Admin() {
   const { user } = useAuth()
+  const { section = 'dashboard' } = useParams()
+  const { data: powers, loading } = useApi('/admin/powers')
+
+  if (loading) return <Loading />
+  const allowed = sectionsFor(powers ?? [])
+  if (allowed.length === 0) {
+    return <div className="mx-auto max-w-220"><EmptyState icon={ShieldCheck} title="Only for admins" /></div>
+  }
+  const Page = allowed.some(({ id }) => id === section) ? PAGES[section] : null
+  // not allowed here, or no such page: the first page this account may use
+  if (!Page) return <Navigate to={adminPath(allowed[0].id)} replace />
   return (
     <div className="mx-auto max-w-220">
-      <h1 className="mb-4 flex items-center gap-2.5"><ShieldCheck className="size-6 text-glow" />Admin panel</h1>
-      {user.role === 'ADMIN' ? <Reports /> : <EmptyState icon={ShieldCheck} title="Only for admins" />}
+      <SectionPicker section={section} allowed={allowed} standalone={user.role !== 'ADMIN'} />
+      <Page key={section} />
     </div>
   )
 }

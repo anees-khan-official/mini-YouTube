@@ -55,6 +55,13 @@ public class UserController {
         return auth.register(request);
     }
 
+    @PostMapping("/guest")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "A temporary guest account, when an admin allowed guests to do more than watch")
+    public AuthResponse guest() {
+        return auth.startGuest();
+    }
+
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         return auth.login(request, http.getRemoteAddr());

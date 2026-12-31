@@ -4,11 +4,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
 import { useAuth } from '../auth/useAuth.js'
 import useClickOutside from '../hooks/useClickOutside.js'
+import { usePermissions } from '../permissions/usePermissions.js'
 import SaveDialog from './SaveDialog.jsx'
 
 /** The three dots beside a video: watch later, playlist, share and the channel. */
 export default function CardMenu({ video, className = '' }) {
   const { user } = useAuth()
+  const { gate } = usePermissions()
   const location = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -21,7 +23,7 @@ export default function CardMenu({ video, className = '' }) {
   const [saving, setSaving] = useState(false) // the playlist box, which outlives the menu
 
   function playlist() {
-    if (!user) {
+    if (!user || gate('PLAYLIST') === 'login') {
       navigate('/login', { state: { from: location.pathname } })
       return
     }
@@ -66,7 +68,7 @@ export default function CardMenu({ video, className = '' }) {
         // opens upwards so the bottom bar never covers it
         <div className="card glass-pop absolute bottom-9 right-0 z-20 w-56 p-2">
           <button className="menu-item" onClick={watchLater}><Clock className="size-4" />{done.later ?? 'Save to Watch later'}</button>
-          <button className="menu-item" onClick={playlist}><ListPlus className="size-4" />Save to playlist</button>
+          {gate('PLAYLIST') !== 'hide' && <button className="menu-item" onClick={playlist}><ListPlus className="size-4" />Save to playlist</button>}
           <button className="menu-item" onClick={share}><Share2 className="size-4" />{done.share ?? 'Share'}</button>
           <Link to={`/channel/${video.uploaderId}`} className="menu-item" onClick={close}><UserRound className="size-4" />Go to channel</Link>
         </div>

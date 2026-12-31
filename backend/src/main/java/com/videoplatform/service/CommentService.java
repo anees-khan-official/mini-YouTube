@@ -29,10 +29,12 @@ public class CommentService {
             """;
 
     private final JdbcClient jdbc;
+    private final Permissions permissions;
     private final VideoService videos;
     private final Admins admins;
 
-    CommentService(JdbcClient jdbc, VideoService videos, Admins admins) {
+    CommentService(JdbcClient jdbc, VideoService videos, Admins admins, Permissions permissions) {
+        this.permissions = permissions;
         this.jdbc = jdbc;
         this.videos = videos;
         this.admins = admins;
@@ -55,6 +57,7 @@ public class CommentService {
 
     @Transactional
     public CommentResponse add(Long videoId, CommentRequest request, Long userId) {
+        permissions.require(userId, Permissions.Action.COMMENT);
         Video video = videos.visible(videoId, userId);
         Long parent = null;
         if (request.parentId() != null) {
@@ -74,7 +77,7 @@ public class CommentService {
                 .param("body", request.text().strip())
                 .query(Long.class)
                 .single();
-        boolean admin = admins.isAdmin(userId);
+        boolean admin = admins.can(userId, Permissions.Action.MODERATE);
         return jdbc.sql(SELECT + " where c.id = :id")
                 .param("id", id)
                 .query((row, n) -> response(row, video, userId, admin))
@@ -87,7 +90,7 @@ public class CommentService {
         Place comment = place(commentId);
         boolean allowed = comment.authorId().equals(userId)
                 || videos.visible(comment.videoId(), userId).getUploadedBy().getId().equals(userId)
-                || admins.isAdmin(userId);
+                || admins.can(userId, Permissions.Action.MODERATE);
         if (!allowed) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only delete your own comments");
         }
@@ -98,7 +101,7 @@ public class CommentService {
         int number = Math.max(page, 0);
         long matching = jdbc.sql("select count(*) from comments c where " + where)
                 .param("id", id).query(Long.class).single();
-        boolean admin = admins.isAdmin(userId);
+        boolean admin = admins.can(userId, Permissions.Action.MODERATE);
         List<CommentResponse> items = jdbc.sql(SELECT + " where " + where + " order by " + order
                         + " limit :limit offset :offset")
                 .param("id", id)

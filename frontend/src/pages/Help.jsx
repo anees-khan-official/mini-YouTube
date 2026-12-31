@@ -1,43 +1,92 @@
-import { ChevronDown, CircleQuestionMark, Sparkles } from 'lucide-react'
+import { BookOpen, Bug, ChevronDown, CircleQuestionMark, Headset, MessageCircle, Search, SearchX } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { usePermissions } from '../permissions/usePermissions.js'
+import { useSite } from '../site/useSite.js'
 import { openAssistant } from '../utils/assistant.js'
 
-const questions = [
-  ['How do I upload a video?', 'Log in, press the camera button at the top (or + on a phone), choose a video file, add a title and a category, then press Upload.'],
-  ['Which files can I upload?', 'Common video files such as MP4, MOV, WebM, MKV and AVI, up to 2 GB each.'],
-  ['Where is my short video?', 'Videos under one minute appear under Shorts instead of Recommended and Trending.'],
-  ['Why does a new video say "Processing"?', 'It is being converted so that it plays well on slow and fast connections. Longer videos take longer.'],
-  ['What is the code in the picture at login?', 'It keeps automated programs out. Press the button next to it to get a new one.'],
-  ['My upload stopped halfway.', 'Press Retry. The upload continues from the part that already arrived.'],
-  ['How do I change or delete my video?', 'Open Your Videos in the menu; every video there has Edit and Delete.'],
-  ['How do I change my channel name or photo?', 'Open Settings, then Channel.'],
-  ['How do I change my password or delete my account?', 'Open Settings, then Account.'],
-  ['I forgot my password.', 'Press "Forgot password?" on the Login page. A 6 digit code is sent to your email; use it to set a new password.'],
-  ['How do I comment or reply?', 'Write under a video, or press the comment button on Shorts. Press Reply to answer someone. You can delete your own comments, and any comment on your videos.'],
-  ['How do playlists work?', 'Press Playlist under a video (Save on Shorts) to add it to a list or make a new one. Your lists are under Playlists in the menu and only you can see them.'],
-  ['How do I set my own thumbnail?', 'Choose a picture while uploading, or later in Your Videos, then Edit. JPEG or PNG, up to 2 MB.'],
-  ['Why did a video start in the middle?', 'It continues where you left it. Press "Start over" to begin again. Signed in, this works on all your devices while watch history is on.'],
-  ['How do I stop the next video from starting?', 'Turn off "Autoplay next" above the related videos, or in Settings, then Playback. You can also press Cancel while it counts down.'],
-  ['Can I install MiniTube on my phone?', 'Yes: choose Install app in the menu and follow the steps for your phone.'],
-  ['How do I report a video?', 'Press Report under the video, choose a reason and send it. An admin looks at it.'],
-]
+const tile = 'card flex flex-col items-start gap-1 px-5 py-4 text-left transition hover:border-glow/60'
+
+function Tile({ icon: Icon, title, hint, active = false, ...props }) {
+  const body = (
+    <>
+      <Icon className="mb-2 size-6" aria-hidden="true" />
+      <span className="text-[17px] font-bold">{title}</span>
+      <span className="text-sm text-muted">{hint}</span>
+    </>
+  )
+  const className = `${tile} ${active ? 'border-glow/70' : ''}`
+  return props.to
+    ? <Link className={className} {...props}>{body}</Link>
+    : <button className={className} aria-pressed={props.pressed} {...props}>{body}</button>
+}
+
+function Faqs({ list }) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      {list.map(({ question, answer }) => (
+        <details key={question} className="card group px-4 py-3.5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold">
+            {question}<ChevronDown className="size-4 shrink-0 transition group-open:rotate-180" />
+          </summary>
+          <p className="mt-2 text-sm text-muted">{answer}</p>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+function Guide({ guide }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {guide.map(({ title, steps }) => (
+        <section key={title} className="card px-5 py-4">
+          <h2 className="text-[15px] font-bold">{title}</h2>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-muted">
+            {steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </section>
+      ))}
+    </div>
+  )
+}
 
 export default function Help() {
+  const { site } = useSite()
+  const { gate } = usePermissions()
+  const { faqs: questions, guide } = site
+  const [view, setView] = useState(null) // nothing under the tiles until one is chosen or something is searched
+  const [search, setSearch] = useState('')
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+  const found = questions.filter(({ question, answer }) => words.every((word) => `${question} ${answer}`.toLowerCase().includes(word)))
+
   return (
-    <div className="mx-auto max-w-160">
-      <h1 className="mb-4 flex items-center gap-2.5"><CircleQuestionMark className="size-6 text-glow" />Help</h1>
-      <button className="btn btn-primary mb-4 w-full" onClick={openAssistant}><Sparkles className="size-4.5" />Ask the AI Assistant</button>
-      <div className="flex flex-col gap-2.5">
-        {questions.map(([question, answer]) => (
-          <details key={question} className="card group px-4 py-3.5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold">
-              {question}<ChevronDown className="size-4 shrink-0 transition group-open:rotate-180" />
-            </summary>
-            <p className="mt-2 text-sm text-muted">{answer}</p>
-          </details>
-        ))}
+    <div className="mx-auto max-w-200">
+      <h1 className="text-center text-3xl font-bold">How can we help you?</h1>
+      <p className="mt-1.5 text-center text-sm text-muted">Find answers and get support for {site.siteName}.</p>
+
+      <label className="mt-5 flex h-13 items-center gap-3 rounded-2xl border border-(--glass-line) bg-surface/60 px-4 focus-within:border-accent">
+        <Search className="size-5 shrink-0" aria-hidden="true" />
+        <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setView(event.target.value.trim() ? 'faqs' : null) }} placeholder="Search for help…" aria-label="Search for help" className="w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
+      </label>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Tile icon={MessageCircle} title="AI Assistant" hint="Ask anything" onClick={openAssistant} />
+        <Tile icon={CircleQuestionMark} title="FAQs" hint="Common questions" active={view === 'faqs' && !search} pressed={view === 'faqs' && !search} onClick={() => { setView(view === 'faqs' ? null : 'faqs'); setSearch('') }} />
+        <Tile icon={BookOpen} title="User Guide" hint="Learn how to use" active={view === 'guide'} pressed={view === 'guide'} onClick={() => setView(view === 'guide' ? null : 'guide')} />
+        {gate('REPORT') !== 'hide' && <Tile icon={Headset} title="Contact Support" hint="Get assistance" to="/feedback?kind=support" />}
+        {gate('REPORT') !== 'hide' && <Tile icon={Bug} title="Report a Problem" hint="Submit an issue" to="/feedback?kind=problem" />}
       </div>
-      <p className="mt-5 text-sm text-muted">Something else? <Link to="/feedback" className="font-semibold text-glow">Send us feedback</Link>.</p>
+
+      <div className="mt-6">
+        {view === 'guide' ? <Guide guide={guide} /> : !view ? null : found.length > 0 ? <Faqs list={found} /> : (
+          <div className="card flex flex-col items-center gap-3 px-4 py-8 text-center">
+            <SearchX className="size-7 text-muted" />
+            <p className="text-sm text-muted">Nothing matches "{search}".</p>
+            <button className="btn btn-primary btn-sm" onClick={openAssistant}>Ask the AI Assistant</button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

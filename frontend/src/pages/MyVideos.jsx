@@ -11,7 +11,8 @@ import Pagination from '../components/Pagination.jsx'
 import Thumbnail from '../components/Thumbnail.jsx'
 import ThumbnailField from '../components/ThumbnailField.jsx'
 import useApi from '../hooks/useApi.js'
-import { categoryLabel } from '../utils/categories.js'
+import { usePermissions } from '../permissions/usePermissions.js'
+import { useCategoryLabel } from '../utils/categories.js'
 import { formatDate, formatSize, formatViews, statusLabels } from '../utils/format.js'
 
 const badges = {
@@ -22,6 +23,7 @@ const badges = {
 }
 
 function VideoRow({ video, onChanged, onDeleted }) {
+  const categoryLabel = useCategoryLabel()
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -123,6 +125,7 @@ function VideoRow({ video, onChanged, onDeleted }) {
 }
 
 export default function MyVideos() {
+  const { gate } = usePermissions()
   const [params, setParams] = useSearchParams()
   const page = Math.max(Number(params.get('page')) || 1, 1)
   const { data, error, loading, reload } = useApi('/videos/my-videos', { page: page - 1, size: 10 })
@@ -147,7 +150,7 @@ export default function MyVideos() {
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {data?.items.length === 0 && (
         <EmptyState title="You have not uploaded anything yet">
-          <Link to="/upload" className="btn btn-primary mt-2">Upload a video</Link>
+          {gate('UPLOAD') !== 'hide' && <Link to="/upload" className="btn btn-primary mt-2">Upload a video</Link>}
         </EmptyState>
       )}
       {data?.items.length > 0 && (
