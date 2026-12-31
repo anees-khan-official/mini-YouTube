@@ -3,6 +3,7 @@
 # ---- build ----
 FROM node:22-alpine AS build
 WORKDIR /build
+ENV NODE_OPTIONS="--max-old-space-size=450"
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .

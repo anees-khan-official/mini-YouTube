@@ -64,6 +64,7 @@ Stop either one with `Ctrl+C`. The backend prints its log in the terminal.
 | `ADMIN_EMAILS` | none | Accounts that become admins at startup (comma separated) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | none, none, `Admin` | The owner account, created at startup when missing, and an admin |
 | `HTTP_PORT` | `80` | Docker only: the port the website listens on |
+| `JAVA_OPTS` | `-XX:MaxRAMPercentage=50` | Docker only: Java memory of the backend container |
 
 ## Database
 Flyway creates and updates the tables when the backend starts; the scripts are in
@@ -356,6 +357,15 @@ nano .env
 docker compose up -d --build
 ```
 Open `http://<server address>/`. The first build takes a few minutes.
+
+**A small server (1 GB of memory):** it works, but only with a swap file, and the images must be built
+one after the other:
+```
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+docker compose build backend && docker compose build frontend && docker compose up -d
+```
+With 4 GB of memory none of this is needed.
 
 **Everyday commands**
 ```

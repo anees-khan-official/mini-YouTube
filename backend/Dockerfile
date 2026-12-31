@@ -3,6 +3,8 @@
 # ---- build: compiles the jar with the project's own Maven wrapper ----
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /build
+# Keeps the build inside the memory of a small server (the swap file covers the rest)
+ENV MAVEN_OPTS="-Xmx450m"
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 # The wrapper may have Windows line endings when the project was cloned on Windows

@@ -31,6 +31,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       STORAGE_ROOT: /app/storage
+      # Java may use half of the memory the server has; on a bigger server set JAVA_OPTS in .env
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--XX:MaxRAMPercentage=50}
       SERVER_PORT: 8090
       # the visitor's own address, as Nginx passes it on (the limits count per visitor)
       SERVER_FORWARD_HEADERS_STRATEGY: native
