@@ -13,6 +13,9 @@ fi
 docker compose build backend
 docker compose build frontend
 docker compose up -d --remove-orphans
+# nginx.conf is mounted as a single file: git replaces the file, and a running container would keep
+# the old copy, so Nginx is started again (a second of waiting) to read the new one
+docker compose up -d --force-recreate --no-deps nginx
 
 echo "Waiting for the backend to be healthy ..."
 for _ in $(seq 1 60); do

@@ -102,7 +102,8 @@ robocopy storage D:\backup\storage /E
 ```
 
 ## API
-Swagger UI: http://localhost:8090/swagger-ui.html. The same description is saved in
+Swagger UI: http://localhost:8090/swagger-ui.html (live: https://vistora-anees.koreacentral.cloudapp.azure.com/swagger-ui.html).
+The same description is saved in
 [docs/api/openapi.json](docs/api/openapi.json); Postman can import that file as a collection.
 
 To call protected endpoints from Swagger:
