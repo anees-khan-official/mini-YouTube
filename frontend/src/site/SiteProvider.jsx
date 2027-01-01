@@ -46,6 +46,9 @@ export default function SiteProvider({ children }) {
   const site = useMemo(() => merge(saved), [saved])
   useEffect(() => {
     document.title = site.siteName
+    // the name an iPhone gives the icon when "Add to Home Screen" is pressed; the name of Android
+    // and computers comes from the manifest, which the server makes from the same website name
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', site.siteName)
   }, [site.siteName])
 
   const value = useMemo(() => ({ site, ready, saved, setSaved, reload }), [site, ready, saved, reload])

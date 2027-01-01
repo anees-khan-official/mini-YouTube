@@ -6,7 +6,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "Site content")
 public class SiteContentController {
+
+    private static final String DEFAULT_NAME = "Vistora";
 
     private final SiteContentService content;
 
@@ -25,6 +32,34 @@ public class SiteContentController {
     @Operation(summary = "The editable texts of the website (public); null parts use the built-in text")
     public SiteContent get() {
         return content.get();
+    }
+
+    /**
+     * The "Install app" description of the website. It is made here and not kept as a file so that
+     * the app is installed under the name the admin has set now, and not under an old one.
+     */
+    @GetMapping(value = "/api/manifest.webmanifest", produces = "application/manifest+json")
+    @Operation(summary = "The web app manifest, named after the current website name (public)")
+    public ResponseEntity<Map<String, Object>> manifest() {
+        String saved = content.get().siteName();
+        String name = saved == null || saved.isBlank() ? DEFAULT_NAME : saved.strip();
+        Map<String, Object> manifest = new LinkedHashMap<>();
+        manifest.put("name", name);
+        // the name under the icon is short; it has room for about 12 letters
+        manifest.put("short_name", name.length() <= 12 ? name : name.substring(0, 12).strip());
+        manifest.put("id", "/");
+        manifest.put("description", "Upload, share and watch videos.");
+        manifest.put("start_url", "/");
+        manifest.put("scope", "/");
+        manifest.put("display", "standalone");
+        manifest.put("background_color", "#050505");
+        manifest.put("theme_color", "#050505");
+        manifest.put("icons", List.of(
+                Map.of("src", "/icons/icon-192.png", "sizes", "192x192", "type", "image/png"),
+                Map.of("src", "/icons/icon-512.png", "sizes", "512x512", "type", "image/png"),
+                Map.of("src", "/icons/maskable-512.png", "sizes", "512x512", "type", "image/png", "purpose", "maskable")));
+        // never kept: a change of the name must reach the next person who installs
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(manifest);
     }
 
     @PutMapping("/api/admin/site-content")

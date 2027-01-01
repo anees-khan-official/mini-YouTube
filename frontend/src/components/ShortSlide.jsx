@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
 import { useAuth } from '../auth/useAuth.js'
 import useClickOutside from '../hooks/useClickOutside.js'
+import useOnline from '../hooks/useOnline.js'
 import useToggle from '../hooks/useToggle.js'
 import useWatchReport from '../hooks/useWatchReport.js'
 import { usePermissions } from '../permissions/usePermissions.js'
@@ -141,15 +142,45 @@ export default function ShortSlide({ video, active, near, muted, volume, paused,
   // a list does not give the addresses of the video, only the single video does
   const [source, setSource] = useState(video.streamUrl ? video : null)
   const [failed, setFailed] = useState(false)
+  // no picture yet, or it ran out of data: a spinner shows until it plays again
+  const [waiting, setWaiting] = useState(true)
+  const [attempt, setAttempt] = useState(0) // a new number loads the video again
+  const resume = useRef(0) // where to go on from after loading it again
+  const misses = useRef(0) // failed downloads in a row
+  const broken = useRef(false) // the download broke off and is not going on by itself
+  const online = useOnline()
+
+  const recover = useCallback(() => {
+    resume.current = element.current?.currentTime || resume.current
+    setFailed(false)
+    setWaiting(true)
+    setAttempt((n) => n + 1)
+  }, [])
+
+  // the connection is back: go on from where it stopped, like YouTube does. A short that is
+  // playing from what it has already loaded is left alone.
+  useEffect(() => {
+    if (!near) return undefined
+    const back = () => {
+      const media = element.current
+      if (broken.current || !media || media.readyState < HTMLMediaElement.HAVE_FUTURE_DATA || media.error) {
+        misses.current = 0
+        recover()
+      }
+    }
+    window.addEventListener('online', back)
+    return () => window.removeEventListener('online', back)
+  }, [near, recover])
 
   useEffect(() => {
     if (!near || source) return undefined
     let cancelled = false
     api.get(`/videos/${video.id}`)
       .then(({ data }) => !cancelled && setSource(data))
-      .catch(() => !cancelled && setFailed(true))
+      // without a connection it is tried again when it is back, not given up
+      .catch(() => !cancelled && navigator.onLine && setFailed(true))
     return () => { cancelled = true }
-  }, [near, source, video.id])
+  }, [near, source, video.id, attempt])
 
   const play = useCallback(() => {
     const media = element.current
@@ -169,26 +200,47 @@ export default function ShortSlide({ video, active, near, muted, volume, paused,
     const media = element.current
     let hls
     let cancelled = false
+    const startAt = resume.current
+    resume.current = 0
+    broken.current = false
+    // a plain address: go on from where the video stopped once it knows its length
+    const attach = (address) => {
+      media.src = address
+      if (startAt > 0) media.addEventListener('loadedmetadata', () => { media.currentTime = startAt }, { once: true })
+    }
     if (source.hlsUrl) {
       import('hls.js').then(({ default: Hls }) => {
         if (cancelled) return
         if (!Hls.isSupported()) {
-          media.src = source.hlsUrl // Safari on iPhone plays HLS itself
+          attach(source.hlsUrl) // Safari on iPhone plays HLS itself
           return
         }
-        hls = new Hls()
+        hls = new Hls({ startPosition: startAt > 0 ? startAt : -1 })
         if (getPreferences().dataSaver) hls.on(Hls.Events.MANIFEST_PARSED, () => { hls.autoLevelCapping = 0 })
-        // the original file is the fallback when the converted one cannot be played
+        let retries = 0
+        hls.on(Hls.Events.FRAG_LOADED, () => { retries = 0; broken.current = false })
         hls.on(Hls.Events.ERROR, (event, data) => {
           if (!data.fatal) return
+          // no connection: wait and try again (at once when the connection comes back), do not give up
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && retries++ < 5) {
+            setWaiting(true)
+            broken.current = true
+            if (navigator.onLine) setTimeout(() => !cancelled && hls.startLoad(), 1500)
+            return
+          }
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR && retries++ < 2) {
+            hls.recoverMediaError()
+            return
+          }
+          // the original file is the fallback when the converted one cannot be played
           hls.destroy()
-          media.src = source.streamUrl
+          attach(source.streamUrl)
         })
         hls.loadSource(source.hlsUrl)
         hls.attachMedia(media)
-      }).catch(() => { media.src = source.streamUrl })
+      }).catch(() => attach(source.streamUrl))
     } else {
-      media.src = source.streamUrl
+      attach(source.streamUrl)
     }
     return () => {
       cancelled = true
@@ -196,7 +248,7 @@ export default function ShortSlide({ video, active, near, muted, volume, paused,
       media.removeAttribute('src')
       media.load()
     }
-  }, [near, source])
+  }, [near, source, attempt])
 
   useEffect(() => {
     const media = element.current
@@ -236,9 +288,25 @@ export default function ShortSlide({ video, active, near, muted, volume, paused,
             preload="auto"
             loop
             playsInline
-            onCanPlay={() => { setFailed(false); play() }}
-            onError={(event) => event.target.getAttribute('src') && !event.target.src.startsWith('blob:') && setFailed(true)}
-            onPlaying={() => active && start(countView)}
+            onLoadStart={() => setWaiting(true)}
+            onWaiting={() => setWaiting(true)}
+            onCanPlay={() => { setFailed(false); setWaiting(false); play() }}
+            onError={(event) => {
+              const media = event.target
+              if (!media.getAttribute('src') || media.src.startsWith('blob:')) return
+              // The download broke off. Without a connection wait for it (the listener above goes on
+              // when it is back); with one, try again a few times before saying it cannot be played.
+              broken.current = true
+              if (!navigator.onLine) {
+                setWaiting(true)
+              } else if (misses.current++ < 3) {
+                setWaiting(true)
+                setTimeout(recover, 1000 * misses.current)
+              } else {
+                setFailed(true)
+              }
+            }}
+            onPlaying={() => { misses.current = 0; setWaiting(false); if (active) start(countView) }}
             onPause={report}
             onSeeking={jump}
             onTimeUpdate={(event) => {
@@ -253,6 +321,16 @@ export default function ShortSlide({ video, active, near, muted, volume, paused,
         <button onClick={onTogglePlay} aria-label={paused ? 'Play video' : 'Pause video'} tabIndex={active ? 0 : -1} className="absolute inset-0 grid size-full place-items-center">
           {active && paused && <span className="grid size-16 place-items-center rounded-full bg-black/55 backdrop-blur"><Play className="size-7 fill-current" /></span>}
         </button>
+
+        {active && !paused && !failed && waiting && (
+          <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center">
+            <div className="flex flex-col items-center gap-2">
+              <span className="size-12 animate-spin rounded-full border-4 border-white/30 border-t-white" />
+              <span className="sr-only">Loading</span>
+              {!online && <span aria-hidden="true" className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold">No connection. It goes on when it is back.</span>}
+            </div>
+          </div>
+        )}
 
         {failed && <p role="alert" className="pointer-events-none absolute inset-x-6 top-1/3 rounded-xl bg-black/70 px-4 py-3 text-center text-sm">This short could not be played. Swipe to the next one.</p>}
 

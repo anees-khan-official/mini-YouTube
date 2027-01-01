@@ -62,9 +62,22 @@ class SiteContentTests {
                 .andExpect(jsonPath("$.faqs[0].question").value("Why?"))
                 .andExpect(jsonPath("$.guide[0].steps.length()").value(2));
 
+        // the app is installed under the name set now: the manifest follows the website name
+        mvc.perform(get("/api/manifest.webmanifest")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-cache")))
+                .andExpect(jsonPath("$.name").value("Vistora")).andExpect(jsonPath("$.short_name").value("Vistora"))
+                .andExpect(jsonPath("$.start_url").value("/")).andExpect(jsonPath("$.icons.length()").value(3));
+        mvc.perform(put("/api/admin/site-content").header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"siteName\":\"Brand New Name Here\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/manifest.webmanifest"))
+                .andExpect(jsonPath("$.name").value("Brand New Name Here"))
+                .andExpect(jsonPath("$.short_name").value("Brand New Na"));
+
         mvc.perform(delete("/api/admin/site-content").header("Authorization", user)).andExpect(status().isForbidden());
         mvc.perform(delete("/api/admin/site-content").header("Authorization", admin)).andExpect(status().isNoContent());
         mvc.perform(get("/api/site-content")).andExpect(jsonPath("$.faqs").value((Object) null));
+        mvc.perform(get("/api/manifest.webmanifest")).andExpect(jsonPath("$.name").value("Vistora"));
     }
 
     private String register(String email) throws Exception {

@@ -67,7 +67,7 @@ public class SecurityConfig {
                         // guests get the built-in answers; the AI is for signed-in accounts
                         .requestMatchers("/api/assistant").permitAll()
                         // the texts an admin edits are read by every visitor
-                        .requestMatchers(HttpMethod.GET, "/api/site-content", "/api/announcements", "/api/permissions").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/site-content", "/api/manifest.webmanifest", "/api/announcements", "/api/permissions").permitAll()
                         .requestMatchers("/api/videos/my-videos", "/api/videos/upload/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/videos/*/views", "/api/videos/*/views/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/**", "/api/users/**",
