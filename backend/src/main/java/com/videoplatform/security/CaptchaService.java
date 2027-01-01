@@ -3,6 +3,7 @@ package com.videoplatform.security;
 import com.videoplatform.exception.ApiException;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
@@ -103,44 +104,81 @@ public class CaptchaService {
         pending.values().removeIf(entry -> entry.expires().isBefore(now));
     }
 
-    /** The code as a PNG picture with some noise. */
+    /**
+     * The code as a PNG picture. Every digit has its own size, tilt and thickness; curved lines in
+     * the colours of the digits run through them; and the whole picture is waved, so that the
+     * digits do not keep the fixed shapes a program could look for.
+     */
     public byte[] render(String code) {
-        BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = image.createGraphics();
+        BufferedImage flat = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = flat.createGraphics();
         try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(238, 240, 247));
+            g.setPaint(new GradientPaint(0, 0, randomColor(215, 250), WIDTH, HEIGHT, randomColor(215, 250)));
             g.fillRect(0, 0, WIDTH, HEIGHT);
-            for (int i = 0; i < 250; i++) {
-                g.setColor(randomColor(90, 200));
+            // soft patches of colour, so that the background is not one flat colour to subtract
+            for (int i = 0; i < 5; i++) {
+                g.setColor(new Color(100 + random.nextInt(120), 100 + random.nextInt(120), 100 + random.nextInt(120), 35));
+                int size = 18 + random.nextInt(34);
+                g.fillOval(random.nextInt(WIDTH) - size / 2, random.nextInt(HEIGHT) - size / 2, size, size);
+            }
+            for (int i = 0; i < 230; i++) {
+                g.setColor(randomColor(120, 215));
                 g.fillRect(random.nextInt(WIDTH), random.nextInt(HEIGHT), 2, 2);
             }
             AffineTransform straight = g.getTransform();
             for (int i = 0; i < code.length(); i++) {
-                g.translate(14 + i * 33 + random.nextInt(5), 11 + random.nextInt(9));
+                g.translate(12 + i * 31 + random.nextInt(7) - 3, 9 + random.nextInt(12));
+                double scale = 0.95 + random.nextDouble() * 0.2;
                 g.rotate((random.nextDouble() - 0.5) * 0.5, 11, 17);
+                g.scale(scale, scale);
                 g.shear((random.nextDouble() - 0.5) * 0.3, 0);
-                g.setStroke(new BasicStroke(2.6f + random.nextFloat(), BasicStroke.CAP_ROUND,
+                g.setStroke(new BasicStroke(3.0f + random.nextFloat() * 0.8f, BasicStroke.CAP_ROUND,
                         BasicStroke.JOIN_ROUND));
-                g.setColor(randomColor(20, 110));
+                g.setColor(randomColor(10, 85));
                 g.draw(shape(code.charAt(i) - '0'));
                 g.setTransform(straight);
             }
-            g.setStroke(new BasicStroke(1.3f));
-            for (int i = 0; i < 4; i++) {
-                g.setColor(randomColor(60, 160));
-                g.drawLine(random.nextInt(WIDTH / 3), random.nextInt(HEIGHT),
-                        WIDTH - random.nextInt(WIDTH / 3), random.nextInt(HEIGHT));
+            // curved lines over the digits, in the same dark colours
+            for (int i = 0; i < 3; i++) {
+                g.setStroke(new BasicStroke(1.3f + random.nextFloat() * 0.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.setColor(randomColor(70, 160));
+                Path2D curve = new Path2D.Double();
+                curve.moveTo(random.nextInt(WIDTH / 4), random.nextInt(HEIGHT));
+                curve.curveTo(WIDTH * 0.3, random.nextInt(HEIGHT), WIDTH * 0.65, random.nextInt(HEIGHT),
+                        WIDTH - random.nextInt(WIDTH / 4), random.nextInt(HEIGHT));
+                g.draw(curve);
             }
         } finally {
             g.dispose();
         }
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            ImageIO.write(image, "png", out);
+            ImageIO.write(wave(flat), "png", out);
             return out.toByteArray();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** Moves every point a little, following two slow waves in different directions. */
+    private BufferedImage wave(BufferedImage source) {
+        BufferedImage waved = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+        double sideways = 1.4 + random.nextDouble() * 1.2;
+        double upDown = 1.2 + random.nextDouble() * 1.0;
+        double lengthX = 28 + random.nextDouble() * 20;
+        double lengthY = 55 + random.nextDouble() * 25;
+        double startX = random.nextDouble() * Math.PI * 2;
+        double startY = random.nextDouble() * Math.PI * 2;
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                int fromX = (int) Math.round(x + sideways * Math.sin(2 * Math.PI * y / lengthX + startX));
+                int fromY = (int) Math.round(y + upDown * Math.sin(2 * Math.PI * x / lengthY + startY));
+                fromX = Math.max(0, Math.min(WIDTH - 1, fromX));
+                fromY = Math.max(0, Math.min(HEIGHT - 1, fromY));
+                waved.setRGB(x, y, source.getRGB(fromX, fromY));
+            }
+        }
+        return waved;
     }
 
     private Path2D shape(int digit) {

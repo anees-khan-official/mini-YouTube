@@ -14,6 +14,7 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -71,7 +72,12 @@ public class AuthService {
         user.setName(request.name().trim());
         user.setEmail(email);
         user.setPasswordHash(passwords.encode(request.password()));
-        return tokenFor(users.save(user));
+        try {
+            return tokenFor(users.saveAndFlush(user));
+        } catch (DataIntegrityViolationException e) {
+            // two requests for the same email at the same moment: the database index lets only one in
+            throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
+        }
     }
 
     /** Several wrong passwords lock this email for this address, not for its real owner elsewhere. */
